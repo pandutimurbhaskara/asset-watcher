@@ -1,0 +1,30 @@
+{
+  "protect-generated-types": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/guard_generated_files.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "protect-git-rules": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/guard_git_rules.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
