@@ -53,6 +53,7 @@ export function WatchlistDetailScreen({
   const [sortMode, setSortMode] = useState<SortMode>("saved");
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const loadIdRef = useRef(0);
@@ -61,6 +62,7 @@ export function WatchlistDetailScreen({
   const loadDetail = useCallback(
     async (options?: { silent?: boolean; keepBanner?: boolean }) => {
       const reqId = ++loadIdRef.current;
+      setConfirmRemoveId(null);
       if (!options?.silent) {
         setState({ kind: "loading" });
       }
@@ -114,6 +116,7 @@ export function WatchlistDetailScreen({
 
     busyRef.current = true;
     setBusy(true);
+    setConfirmRemoveId(null);
     setActionBanner(null);
     try {
       const payload = buildReorderPayload(state.watchlist.version, nextItems);
@@ -154,6 +157,7 @@ export function WatchlistDetailScreen({
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setConfirmRemoveId(null);
     setActionBanner(null);
     try {
       await service.removeItem(watchlistId, itemId);
@@ -294,7 +298,7 @@ export function WatchlistDetailScreen({
       ) : (
         <FlatList
           data={displayedItems}
-          extraData={{ sortMode, busy }}
+          extraData={{ sortMode, busy, confirmRemoveId }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
@@ -315,9 +319,12 @@ export function WatchlistDetailScreen({
               isFirst={index === 0}
               isLast={index === displayedItems.length - 1}
               isBusy={busy}
+              confirmingRemove={confirmRemoveId === item.id}
               onMoveUp={() => void handleMove(index, "up")}
               onMoveDown={() => void handleMove(index, "down")}
-              onRemove={() => void handleRemove(item.id)}
+              onRequestRemove={() => setConfirmRemoveId(item.id)}
+              onCancelRemove={() => setConfirmRemoveId(null)}
+              onConfirmRemove={() => void handleRemove(item.id)}
             />
           )}
         />
@@ -329,7 +336,6 @@ export function WatchlistDetailScreen({
         service={service}
         existingKeys={existingKeys}
         onAdded={() => {
-          setSearchOpen(false);
           void loadDetail({ silent: true });
         }}
         onClose={() => setSearchOpen(false)}

@@ -14,9 +14,12 @@ interface WatchlistItemRowProps {
   isFirst: boolean;
   isLast: boolean;
   isBusy: boolean;
+  confirmingRemove: boolean;
   onMoveUp: () => void;
   onMoveDown: () => void;
-  onRemove: () => void;
+  onRequestRemove: () => void;
+  onCancelRemove: () => void;
+  onConfirmRemove: () => void;
 }
 
 export function WatchlistItemRow({
@@ -25,9 +28,12 @@ export function WatchlistItemRow({
   isFirst,
   isLast,
   isBusy,
+  confirmingRemove,
   onMoveUp,
   onMoveDown,
-  onRemove,
+  onRequestRemove,
+  onCancelRemove,
+  onConfirmRemove,
 }: WatchlistItemRowProps) {
   const formattedPrice = formatPrice(item.latestPrice);
   const formattedPrevPrice = formatPrice(item.previousPrice);
@@ -123,18 +129,47 @@ export function WatchlistItemRow({
           </Pressable>
         </View>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.removeBtn,
-            isBusy && styles.smallBtnDisabled,
-            pressed && styles.pressed,
-          ]}
-          disabled={isBusy}
-          onPress={onRemove}
-          accessibilityLabel={`Remove ${item.symbol}`}
-        >
-          <Text style={styles.removeBtnText}>Remove</Text>
-        </Pressable>
+        {confirmingRemove ? (
+          <View style={styles.confirmGroup}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.smallBtn,
+                isBusy && styles.smallBtnDisabled,
+                pressed && styles.pressed,
+              ]}
+              disabled={isBusy}
+              onPress={onCancelRemove}
+              accessibilityLabel={`Cancel removing ${item.symbol}`}
+            >
+              <Text style={styles.smallBtnText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.confirmRemoveBtn,
+                isBusy && styles.smallBtnDisabled,
+                pressed && styles.pressed,
+              ]}
+              disabled={isBusy}
+              onPress={onConfirmRemove}
+              accessibilityLabel={`Confirm removing ${item.symbol}`}
+            >
+              <Text style={styles.confirmRemoveBtnText}>Confirm</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            style={({ pressed }) => [
+              styles.removeBtn,
+              isBusy && styles.smallBtnDisabled,
+              pressed && styles.pressed,
+            ]}
+            disabled={isBusy}
+            onPress={onRequestRemove}
+            accessibilityLabel={`Remove ${item.symbol}`}
+          >
+            <Text style={styles.removeBtnText}>Remove</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -285,6 +320,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#B91C1C",
+  },
+  confirmGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  confirmRemoveBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: "#DC2626",
+  },
+  confirmRemoveBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
   pressed: {
     opacity: 0.72,

@@ -39,6 +39,8 @@ export function SearchModal({
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [addingKey, setAddingKey] = useState<string | null>(null);
+  const [addedKeys, setAddedKeys] = useState<Set<string>>(() => new Set());
+  const [lastAddedMessage, setLastAddedMessage] = useState<string | null>(null);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [providerWarnings, setProviderWarnings] = useState<string[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -59,6 +61,8 @@ export function SearchModal({
       setHasSearched(false);
       setErrorMsg(null);
       setAddingKey(null);
+      setAddedKeys(new Set());
+      setLastAddedMessage(null);
     }
   }, [visible]);
 
@@ -106,8 +110,14 @@ export function SearchModal({
         name: item.name,
         exchange_or_market: item.exchangeOrMarket,
       });
+      onAdded();
       if (sessionId === sessionIdRef.current) {
-        onAdded();
+        setAddedKeys((prev) => {
+          const next = new Set(prev);
+          next.add(key);
+          return next;
+        });
+        setLastAddedMessage(`Added ${item.symbol} (${item.assetType})`);
       }
     } catch (err) {
       if (sessionId === sessionIdRef.current) {
@@ -126,13 +136,15 @@ export function SearchModal({
       <SafeAreaView style={styles.outer}>
         <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>Search & Add Asset</Text>
+          <Text style={styles.title}>Search & Add Assets</Text>
           <Pressable
             style={({ pressed }) => [pressed && styles.pressed]}
             onPress={onClose}
             hitSlop={8}
           >
-            <Text style={styles.closeText}>Close</Text>
+            <Text style={styles.closeText}>
+              {addedKeys.size > 0 ? `Done (${addedKeys.size})` : "Done"}
+            </Text>
           </Pressable>
         </View>
 
@@ -161,6 +173,12 @@ export function SearchModal({
           </Pressable>
         </View>
 
+        {lastAddedMessage ? (
+          <View style={styles.successBanner}>
+            <Text style={styles.successText}>{lastAddedMessage}</Text>
+          </View>
+        ) : null}
+
         {errorMsg ? (
           <View style={styles.errorBanner}>
             <Text style={styles.errorText}>{errorMsg}</Text>
@@ -186,7 +204,7 @@ export function SearchModal({
         ) : (
           <FlatList
             data={results}
-            extraData={{ addingKey, existingKeys }}
+            extraData={{ addingKey, existingKeys, addedKeys }}
             keyExtractor={(item) => assetKey(item.assetType, item.providerId)}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
@@ -200,7 +218,7 @@ export function SearchModal({
             }
             renderItem={({ item }) => {
               const key = assetKey(item.assetType, item.providerId);
-              const alreadyAdded = existingKeys.has(key);
+              const alreadyAdded = existingKeys.has(key) || addedKeys.has(key);
               const isAdding = addingKey === key;
               const isStock = item.assetType === "stock";
 
@@ -320,6 +338,20 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontWeight: "600",
     fontSize: 14,
+  },
+  successBanner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#10B981",
+  },
+  successText: {
+    color: "#065F46",
+    fontSize: 13,
+    fontWeight: "600",
   },
   errorBanner: {
     marginHorizontal: 16,
