@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from typing import Any
 from urllib.parse import quote
 
@@ -29,7 +30,7 @@ def parse_retry_after(header_value: str | None, default_seconds: float) -> float
         parsed = float(header_value.strip())
     except ValueError:
         return default_seconds
-    if parsed < 0:
+    if not math.isfinite(parsed) or parsed < 0:
         return default_seconds
     return min(parsed, 2.0)
 
@@ -84,7 +85,7 @@ class YahooClient:
             raise UpstreamAssetNotFoundError("Stock not found on Yahoo Finance")
         if response.status_code == 429:
             raise UpstreamUnavailableError("Yahoo Finance rate limited (429)")
-        if response.status_code >= 400:
+        if not (200 <= response.status_code < 300):
             raise UpstreamUnavailableError(
                 f"Yahoo Finance returned HTTP {response.status_code}"
             )

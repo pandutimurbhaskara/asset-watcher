@@ -9,6 +9,7 @@ from app.repositories.yahoo_client import (
     UpstreamAssetNotFoundError,
     UpstreamUnavailableError,
     YahooClient,
+    parse_retry_after,
 )
 
 
@@ -148,6 +149,30 @@ def test_clients_classify_http_200_error_corrupt_payloads_and_invalid_url() -> N
                     await bad_y.fetch_chart("AAPL")
                 with pytest.raises(UpstreamUnavailableError):
                     await bad_c.fetch_market_chart("ethereum")
+
+    asyncio.run(run())
+
+
+def test_parse_retry_after_rejects_nan_and_clients_reject_3xx() -> None:
+    assert parse_retry_after("nan", 0.5) == 0.5
+    assert parse_retry_after("inf", 0.5) == 0.5
+    assert parse_retry_after("1.25", 0.5) == 1.25
+
+    async def run() -> None:
+        with respx.mock(assert_all_mocked=True) as router:
+            router.get("https://yahoo.test/v8/finance/chart/REDIR").mock(
+                return_value=httpx.Response(302, headers={"Location": "https://other.test"})
+            )
+            router.get("https://cg.test/coins/redir/market_chart").mock(
+                return_value=httpx.Response(301, headers={"Location": "https://other.test"})
+            )
+            async with httpx.AsyncClient() as http_client:
+                y_client = YahooClient(http_client=http_client, base_url="https://yahoo.test", retry_backoff_seconds=0.0)
+                c_client = CoinGeckoClient(http_client=http_client, base_url="https://cg.test", retry_backoff_seconds=0.0)
+                with pytest.raises(UpstreamUnavailableError, match="HTTP 302"):
+                    await y_client.fetch_chart("REDIR")
+                with pytest.raises(UpstreamUnavailableError, match="HTTP 301"):
+                    await c_client.fetch_market_chart("redir")
 
     asyncio.run(run())
 

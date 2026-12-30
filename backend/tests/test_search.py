@@ -166,3 +166,25 @@ def test_search_404_marks_provider_unhealthy(tmp_path: Path) -> None:
     assert body["provider_statuses"]["yahoo"]["ok"] is False
     assert body["provider_statuses"]["coingecko"]["ok"] is False
 
+
+def test_search_ignores_zero_market_cap_rank(tmp_path: Path) -> None:
+    with make_client(tmp_path) as (client, _, router):
+        router.get(f"{YAHOO_BASE_URL}/v1/finance/search").mock(
+            return_value=httpx.Response(200, json={"quotes": []})
+        )
+        router.get(f"{COINGECKO_BASE_URL}/search").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "coins": [
+                        {"id": "new-coin", "name": "New Coin", "symbol": "NEW", "market_cap_rank": 0}
+                    ]
+                },
+            )
+        )
+
+        resp = client.get("/search", params={"q": "new coin"})
+
+    assert resp.status_code == 200
+    assert resp.json()["results"][0]["exchange_or_market"] == "Crypto"
+

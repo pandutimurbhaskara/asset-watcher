@@ -71,7 +71,7 @@ class CoinGeckoClient:
             raise UpstreamAssetNotFoundError("Coin not found on CoinGecko")
         if response.status_code == 429:
             raise UpstreamUnavailableError("CoinGecko rate limited (429)")
-        if response.status_code >= 400:
+        if not (200 <= response.status_code < 300):
             raise UpstreamUnavailableError(
                 f"CoinGecko returned HTTP {response.status_code}"
             )

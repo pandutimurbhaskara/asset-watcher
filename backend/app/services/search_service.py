@@ -159,7 +159,7 @@ class SearchService:
             symbol = (_first_non_empty(coin.get("symbol")) or provider_id).upper()
             name = _first_non_empty(coin.get("name")) or symbol
             rank = coin.get("market_cap_rank")
-            if isinstance(rank, int) and not isinstance(rank, bool):
+            if isinstance(rank, int) and not isinstance(rank, bool) and rank > 0:
                 market = f"Rank #{rank}"
             else:
                 market = "Crypto"

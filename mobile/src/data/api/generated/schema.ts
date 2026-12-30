@@ -149,7 +149,7 @@ export interface components {
             /** Ok */
             ok: boolean;
             /** Error */
-            error?: string | null;
+            error: string | null;
         };
         /** ProviderStatuses */
         ProviderStatuses: {
@@ -190,7 +190,7 @@ export interface components {
             /** Name */
             name: string;
             /** Exchange Or Market */
-            exchange_or_market?: string | null;
+            exchange_or_market: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -240,7 +240,7 @@ export interface components {
             /** Name */
             name: string;
             /** Exchange Or Market */
-            exchange_or_market?: string | null;
+            exchange_or_market: string | null;
             /** Position */
             position: number;
             /** Added At */
@@ -270,24 +270,24 @@ export interface components {
             /** Name */
             name: string;
             /** Exchange Or Market */
-            exchange_or_market?: string | null;
+            exchange_or_market: string | null;
             /** Position */
             position: number;
             /** Added At */
             added_at: string;
             /** Latest Price */
-            latest_price?: number | null;
+            latest_price: number | null;
             /** Latest Price At */
-            latest_price_at?: string | null;
+            latest_price_at: string | null;
             /** Previous Price */
-            previous_price?: number | null;
+            previous_price: number | null;
             /** Previous Price At */
-            previous_price_at?: string | null;
+            previous_price_at: string | null;
             /** Daily Change Percent */
-            daily_change_percent?: number | null;
+            daily_change_percent: number | null;
             price_status: components["schemas"]["PriceStatus"];
             /** Error Reason */
-            error_reason?: string | null;
+            error_reason: string | null;
         };
         /** WatchlistSummary */
         WatchlistSummary: {

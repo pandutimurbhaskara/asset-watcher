@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -146,3 +147,42 @@ def test_e1_reorder_rejects_duplicate_ids_and_persists_valid_reorder(
             (item_b["id"], 0),
             (item_a["id"], 1),
         ]
+
+
+def test_e1_concurrent_reorders_serialize_cleanly_to_200_and_409(
+    tmp_path: Path,
+) -> None:
+    with make_client(tmp_path) as (client, _, router):
+        _mock_basic_assets(router)
+        wl_id = client.post("/watchlists", json={"name": "Race"}).json()["id"]
+        item_a = client.post(
+            f"/watchlists/{wl_id}/items",
+            json={"asset_type": "stock", "provider_id": "AAPL"},
+        ).json()
+        item_b = client.post(
+            f"/watchlists/{wl_id}/items",
+            json={"asset_type": "stock", "provider_id": "MSFT"},
+        ).json()
+        item_c = client.post(
+            f"/watchlists/{wl_id}/items",
+            json={"asset_type": "stock", "provider_id": "NVDA"},
+        ).json()
+
+        def submit_reorder(order: list[int]) -> int:
+            resp = client.put(
+                f"/watchlists/{wl_id}/order",
+                json={"expected_version": 4, "item_ids": order},
+            )
+            return resp.status_code
+
+        orders = [
+            [item_c["id"], item_b["id"], item_a["id"]],
+            [item_b["id"], item_a["id"], item_c["id"]],
+        ]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = list(pool.map(submit_reorder, orders))
+
+        assert sorted(statuses) == [200, 409]
+        current = client.get(f"/watchlists/{wl_id}").json()
+        assert current["version"] == 5
+        assert {i["id"] for i in current["items"]} == {item_a["id"], item_b["id"], item_c["id"]}

@@ -415,7 +415,8 @@
         },
         "type": "object",
         "required": [
-          "ok"
+          "ok",
+          "error"
         ],
         "title": "ProviderStatus"
       },
@@ -542,7 +543,8 @@
           "asset_type",
           "provider_id",
           "symbol",
-          "name"
+          "name",
+          "exchange_or_market"
         ],
         "title": "SearchResult"
       },
@@ -699,6 +701,7 @@
           "provider_id",
           "symbol",
           "name",
+          "exchange_or_market",
           "position",
           "added_at"
         ],
@@ -873,9 +876,16 @@
           "provider_id",
           "symbol",
           "name",
+          "exchange_or_market",
           "position",
           "added_at",
-          "price_status"
+          "latest_price",
+          "latest_price_at",
+          "previous_price",
+          "previous_price_at",
+          "daily_change_percent",
+          "price_status",
+          "error_reason"
         ],
         "title": "WatchlistItemDetail"
       },

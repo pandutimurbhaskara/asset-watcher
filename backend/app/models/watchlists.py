@@ -40,7 +40,7 @@ class WatchlistItemAdded(BaseModel):
     provider_id: str
     symbol: str
     name: str
-    exchange_or_market: str | None = None
+    exchange_or_market: str | None
     position: int
     added_at: str
 
@@ -51,16 +51,16 @@ class WatchlistItemDetail(BaseModel):
     provider_id: str
     symbol: str
     name: str
-    exchange_or_market: str | None = None
+    exchange_or_market: str | None
     position: int
     added_at: str
-    latest_price: float | None = None
-    latest_price_at: str | None = None
-    previous_price: float | None = None
-    previous_price_at: str | None = None
-    daily_change_percent: float | None = None
+    latest_price: float | None
+    latest_price_at: str | None
+    previous_price: float | None
+    previous_price_at: str | None
+    daily_change_percent: float | None
     price_status: PriceStatus
-    error_reason: str | None = None
+    error_reason: str | None
 
 
 class WatchlistDetail(BaseModel):

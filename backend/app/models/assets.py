@@ -18,7 +18,7 @@ class PriceStatus(str, Enum):
 
 class ProviderStatus(BaseModel):
     ok: bool
-    error: str | None = None
+    error: str | None
 
 
 class ProviderStatuses(BaseModel):
@@ -31,7 +31,7 @@ class SearchResult(BaseModel):
     provider_id: str
     symbol: str
     name: str
-    exchange_or_market: str | None = None
+    exchange_or_market: str | None
 
 
 class SearchResponse(BaseModel):
