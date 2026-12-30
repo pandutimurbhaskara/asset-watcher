@@ -44,10 +44,16 @@ export function SearchModal({
   const [hasSearched, setHasSearched] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const requestIdRef = useRef(0);
+  const sessionIdRef = useRef(0);
+  const addingRef = useRef(false);
 
   useEffect(() => {
     if (!visible) {
+      requestIdRef.current += 1;
+      sessionIdRef.current += 1;
+      addingRef.current = false;
       setQuery("");
+      setSearching(false);
       setResults([]);
       setProviderWarnings([]);
       setHasSearched(false);
@@ -86,7 +92,10 @@ export function SearchModal({
   }
 
   async function handleAdd(item: SearchResultItem) {
+    if (addingRef.current) return;
     const key = assetKey(item.assetType, item.providerId);
+    const sessionId = sessionIdRef.current;
+    addingRef.current = true;
     setAddingKey(key);
     setErrorMsg(null);
     try {
@@ -97,11 +106,18 @@ export function SearchModal({
         name: item.name,
         exchange_or_market: item.exchangeOrMarket,
       });
-      onAdded();
+      if (sessionId === sessionIdRef.current) {
+        onAdded();
+      }
     } catch (err) {
-      setErrorMsg(describeError(err, `Could not add ${item.symbol}.`));
+      if (sessionId === sessionIdRef.current) {
+        setErrorMsg(describeError(err, `Could not add ${item.symbol}.`));
+      }
     } finally {
-      setAddingKey(null);
+      if (sessionId === sessionIdRef.current) {
+        addingRef.current = false;
+        setAddingKey(null);
+      }
     }
   }
 

@@ -56,6 +56,7 @@ export function WatchlistDetailScreen({
   const [searchOpen, setSearchOpen] = useState(false);
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const loadIdRef = useRef(0);
+  const busyRef = useRef(false);
 
   const loadDetail = useCallback(
     async (options?: { silent?: boolean; keepBanner?: boolean }) => {
@@ -105,17 +106,21 @@ export function WatchlistDetailScreen({
       : initialName;
 
   async function handleMove(index: number, direction: "up" | "down") {
-    if (state.kind !== "ready" || sortMode !== "saved") return;
+    if (busyRef.current || state.kind !== "ready" || sortMode !== "saved") return;
 
     const orderedSaved = getDisplayedItems(state.items, "saved");
     const nextItems = moveItem(orderedSaved, index, direction);
     if (!nextItems) return;
 
+    busyRef.current = true;
     setBusy(true);
     setActionBanner(null);
     try {
       const payload = buildReorderPayload(state.watchlist.version, nextItems);
       const response = await service.reorderItems(watchlistId, payload);
+      // Invalidate any earlier in-flight refresh so it cannot revert this saved order.
+      loadIdRef.current += 1;
+      setRefreshing(false);
       setState((prev) =>
         prev.kind === "ready"
           ? {
@@ -142,11 +147,14 @@ export function WatchlistDetailScreen({
         });
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleRemove(itemId: number) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setActionBanner(null);
     try {
@@ -158,11 +166,13 @@ export function WatchlistDetailScreen({
         message: describeError(err, "Could not remove asset."),
       });
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
   function handleRefresh() {
+    if (busyRef.current) return;
     setRefreshing(true);
     void loadDetail({ silent: true });
   }
@@ -269,7 +279,7 @@ export function WatchlistDetailScreen({
             state.partialBanner ? (
               <PartialDataBanner
                 banner={state.partialBanner}
-                onRefresh={() => void loadDetail({ silent: true })}
+                onRefresh={handleRefresh}
               />
             ) : undefined
           }

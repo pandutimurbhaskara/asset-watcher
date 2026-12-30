@@ -158,17 +158,17 @@ export function WatchlistListScreen({
           renderItem={({ item }) => {
             const isDeleting = deletingId === item.id;
             return (
-              <Pressable
-                style={styles.card}
-                onPress={() => onOpenWatchlist(item)}
-                disabled={isDeleting}
-              >
-                <View style={styles.cardMain}>
+              <View style={styles.card}>
+                <Pressable
+                  style={styles.cardMain}
+                  onPress={() => onOpenWatchlist(item)}
+                  disabled={isDeleting}
+                >
                   <Text style={styles.cardTitle}>{item.name}</Text>
                   <Text style={styles.cardMeta}>
                     {item.itemCount} {item.itemCount === 1 ? "asset" : "assets"}
                   </Text>
-                </View>
+                </Pressable>
                 <Pressable
                   style={[styles.deleteBtn, isDeleting && styles.disabled]}
                   disabled={deletingId !== null}
@@ -179,7 +179,7 @@ export function WatchlistListScreen({
                     {isDeleting ? "Deleting..." : "Delete"}
                   </Text>
                 </Pressable>
-              </Pressable>
+              </View>
             );
           }}
         />

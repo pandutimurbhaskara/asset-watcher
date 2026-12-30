@@ -110,4 +110,29 @@ describe("HttpClient", () => {
       expect(apiErr.detail.toLowerCase()).toContain("timed out");
     }
   });
+
+  it("invokes fetch without binding HttpClient as this (prevents browser Illegal invocation)", async () => {
+    let observedThis: unknown = "unset";
+    function strictBrowserFetch(this: unknown): Promise<Response> {
+      observedThis = this;
+      if (this instanceof HttpClient) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+
+    const client = new HttpClient("http://api.local", undefined, strictBrowserFetch);
+    await expect(client.request<{ status: string }>("/health")).resolves.toEqual({ status: "ok" });
+    expect(observedThis).not.toBeInstanceOf(HttpClient);
+  });
+
+  it("uses a default timeout >= 45s so backend partial-data timeouts complete cleanly", () => {
+    const client = new HttpClient("http://api.local");
+    expect(client.defaultTimeoutMs).toBeGreaterThanOrEqual(45_000);
+  });
 });

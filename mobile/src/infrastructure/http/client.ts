@@ -52,18 +52,20 @@ async function extractErrorDetail(response: Response): Promise<string> {
   return fallback;
 }
 
+export const DEFAULT_HTTP_TIMEOUT_MS = 45_000;
+
 export class HttpClient {
   private readonly baseUrl: string;
-  private readonly timeoutMs: number;
+  readonly defaultTimeoutMs: number;
   private readonly fetchImpl: typeof fetch;
 
   constructor(
     baseUrl: string,
-    timeoutMs: number = 12_000,
-    fetchImpl: typeof fetch = fetch,
+    timeoutMs: number = DEFAULT_HTTP_TIMEOUT_MS,
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
   ) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
-    this.timeoutMs = timeoutMs;
+    this.defaultTimeoutMs = timeoutMs;
     this.fetchImpl = fetchImpl;
   }
 
@@ -71,7 +73,7 @@ export class HttpClient {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const url = `${this.baseUrl}${normalizedPath}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), this.defaultTimeoutMs);
 
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -84,8 +86,9 @@ export class HttpClient {
     }
 
     let response: Response;
+    const doFetch = this.fetchImpl;
     try {
-      response = await this.fetchImpl(url, {
+      response = await doFetch(url, {
         ...init,
         headers,
         signal: controller.signal,
