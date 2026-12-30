@@ -43,7 +43,7 @@ def test_yahoo_client_retries_once_on_html_429_and_counts_requests() -> None:
             assert route.call_count == 2
             assert counts["yahoo"] == 2
             req_headers = route.calls[0].request.headers
-            assert "Mozilla" in req_headers["user-agent"]
+            assert req_headers["user-agent"] == "Mozilla/5.0"
             assert req_headers["accept"] == "application/json"
 
     asyncio.run(run())
