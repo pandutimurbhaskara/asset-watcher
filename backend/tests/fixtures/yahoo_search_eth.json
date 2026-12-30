@@ -1,0 +1,107 @@
+{
+    "explains": [],
+    "count": 8,
+    "quotes": [
+        {
+            "exchange": "CCC",
+            "shortname": "Ethereum USD",
+            "quoteType": "CRYPTOCURRENCY",
+            "symbol": "ETH-USD",
+            "index": "quotes",
+            "score": 77033.6,
+            "typeDisp": "Cryptocurrency",
+            "longname": "Ethereum USD",
+            "exchDisp": "CCC",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "CCC",
+            "shortname": "Ethena USDe USD",
+            "quoteType": "CRYPTOCURRENCY",
+            "symbol": "USDE29470-USD",
+            "index": "quotes",
+            "score": 32107.201,
+            "typeDisp": "Cryptocurrency",
+            "longname": "Ethena USDe USD",
+            "exchDisp": "CCC",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "CME",
+            "shortname": "Ethereum Jan 27",
+            "quoteType": "FUTURE",
+            "symbol": "ETH=F",
+            "index": "quotes",
+            "score": 30373.0,
+            "typeDisp": "Futures",
+            "exchDisp": "Chicago Mercantile Exchange",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "NYM",
+            "shortname": "Chicago Ethanol (Platts) Future",
+            "quoteType": "FUTURE",
+            "symbol": "CU=F",
+            "index": "quotes",
+            "score": 30078.0,
+            "typeDisp": "Futures",
+            "exchDisp": "NY Mercantile",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "CME",
+            "shortname": "Micro Ether Futures,Jan-2027",
+            "quoteType": "FUTURE",
+            "symbol": "MET=F",
+            "index": "quotes",
+            "score": 30019.0,
+            "typeDisp": "Futures",
+            "exchDisp": "Chicago Mercantile Exchange",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "CME",
+            "shortname": "Ether/Bitcoin Ratio Futures,Jan",
+            "quoteType": "FUTURE",
+            "symbol": "EBR=F",
+            "index": "quotes",
+            "score": 30011.0,
+            "typeDisp": "Futures",
+            "exchDisp": "Chicago Mercantile Exchange",
+            "isYahooFinance": true
+        },
+        {
+            "exchange": "CME",
+            "shortname": "Micro Ether Euro Futures,Jan-20",
+            "quoteType": "FUTURE",
+            "symbol": "EEM=F",
+            "index": "quotes",
+            "score": 30002.0,
+            "typeDisp": "Futures",
+            "exchDisp": "Chicago Mercantile Exchange",
+            "isYahooFinance": true
+        }
+    ],
+    "news": [],
+    "nav": [
+        {
+            "navName": "Ethan Kimball",
+            "navUrl": "https://www.yahoo.com/author/ethan-kimball/"
+        }
+    ],
+    "lists": [],
+    "researchReports": [],
+    "screenerFieldResults": [],
+    "totalTime": 37,
+    "timeTakenForQuotes": 431,
+    "timeTakenForNews": 0,
+    "timeTakenForAlgowatchlist": 400,
+    "timeTakenForPredefinedScreener": 400,
+    "timeTakenForCrunchbase": 0,
+    "timeTakenForNav": 400,
+    "timeTakenForResearchReports": 0,
+    "timeTakenForQuestions": 0,
+    "timeTakenForScreenerField": 0,
+    "timeTakenForCulturalAssets": 0,
+    "timeTakenForSearchLists": 0
+}
