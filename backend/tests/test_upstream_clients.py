@@ -1,0 +1,110 @@
+import asyncio
+
+import httpx
+import pytest
+import respx
+
+from app.repositories.coingecko_client import CoinGeckoClient
+from app.repositories.yahoo_client import (
+    UpstreamAssetNotFoundError,
+    UpstreamUnavailableError,
+    YahooClient,
+)
+
+
+def test_yahoo_client_retries_once_on_html_429_and_counts_requests() -> None:
+    counts = {"yahoo": 0, "coingecko": 0}
+
+    async def run() -> None:
+        with respx.mock(assert_all_mocked=True) as router:
+            route = router.get(
+                "https://yahoo.test/v8/finance/chart/BRK-B",
+                params={"interval": "1d", "range": "5d"},
+            ).mock(
+                side_effect=[
+                    httpx.Response(
+                        429,
+                        text="Too Many Requests",
+                        headers={"Content-Type": "text/html"},
+                    ),
+                    httpx.Response(200, json={"chart": {"result": [{"meta": {"symbol": "BRK-B"}}], "error": None}}),
+                ]
+            )
+            async with httpx.AsyncClient() as http_client:
+                client = YahooClient(
+                    http_client=http_client,
+                    base_url="https://yahoo.test",
+                    retry_backoff_seconds=0.0,
+                    request_counter=counts,
+                )
+                data = await client.fetch_chart("BRK-B")
+
+            assert data["chart"]["result"][0]["meta"]["symbol"] == "BRK-B"
+            assert route.call_count == 2
+            assert counts["yahoo"] == 2
+            req_headers = route.calls[0].request.headers
+            assert "Mozilla" in req_headers["user-agent"]
+            assert req_headers["accept"] == "application/json"
+
+    asyncio.run(run())
+
+
+def test_yahoo_client_classifies_not_found_vs_unavailable_and_bad_json() -> None:
+    async def run() -> None:
+        with respx.mock(assert_all_mocked=True) as router:
+            router.get("https://yahoo.test/v8/finance/chart/NOPE").mock(
+                return_value=httpx.Response(
+                    404,
+                    json={"chart": {"result": None, "error": {"code": "Not Found", "description": "No data"}}},
+                )
+            )
+            router.get("https://yahoo.test/v8/finance/chart/BADJSON").mock(
+                return_value=httpx.Response(200, text="<html>broken</html>")
+            )
+            router.get("https://yahoo.test/v8/finance/chart/TIMEOUT").mock(
+                side_effect=httpx.ReadTimeout("timed out")
+            )
+
+            async with httpx.AsyncClient() as http_client:
+                client = YahooClient(
+                    http_client=http_client,
+                    base_url="https://yahoo.test",
+                    retry_backoff_seconds=0.0,
+                )
+                with pytest.raises(UpstreamAssetNotFoundError):
+                    await client.fetch_chart("NOPE")
+                with pytest.raises(UpstreamUnavailableError):
+                    await client.fetch_chart("BADJSON")
+                with pytest.raises(UpstreamUnavailableError):
+                    await client.fetch_chart("TIMEOUT")
+
+    asyncio.run(run())
+
+
+def test_coingecko_client_classifies_404_and_exhausted_429() -> None:
+    counts = {"yahoo": 0, "coingecko": 0}
+
+    async def run() -> None:
+        with respx.mock(assert_all_mocked=True) as router:
+            router.get("https://cg.test/coins/unknown-coin/market_chart").mock(
+                return_value=httpx.Response(404, json={"error": "coin not found"})
+            )
+            router.get("https://cg.test/coins/ethereum/market_chart").mock(
+                return_value=httpx.Response(429, text="rate limited")
+            )
+
+            async with httpx.AsyncClient() as http_client:
+                client = CoinGeckoClient(
+                    http_client=http_client,
+                    base_url="https://cg.test",
+                    retry_backoff_seconds=0.0,
+                    request_counter=counts,
+                )
+                with pytest.raises(UpstreamAssetNotFoundError):
+                    await client.fetch_market_chart("unknown-coin")
+                with pytest.raises(UpstreamUnavailableError, match="429"):
+                    await client.fetch_market_chart("ethereum")
+
+            assert counts["coingecko"] == 3  # 1 (404) + 2 (429 + 1 retry)
+
+    asyncio.run(run())
