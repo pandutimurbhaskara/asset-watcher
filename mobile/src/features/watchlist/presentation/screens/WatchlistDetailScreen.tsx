@@ -294,6 +294,7 @@ export function WatchlistDetailScreen({
       ) : (
         <FlatList
           data={displayedItems}
+          extraData={{ sortMode, busy }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={

@@ -175,6 +175,7 @@ export function WatchlistListScreen({
       ) : (
         <FlatList
           data={state.watchlists}
+          extraData={{ confirmDeleteId, deletingId }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={

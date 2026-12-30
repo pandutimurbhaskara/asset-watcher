@@ -186,6 +186,7 @@ export function SearchModal({
         ) : (
           <FlatList
             data={results}
+            extraData={{ addingKey, existingKeys }}
             keyExtractor={(item) => assetKey(item.assetType, item.providerId)}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
