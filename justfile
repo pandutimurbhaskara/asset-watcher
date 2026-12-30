@@ -52,6 +52,10 @@ flow:
 flow-keep:
     {{py}} backend/scripts/smoke_flow.py --base-url {{base_url}} --keep
 
+# Run E2 load check (20 stocks + 10 coins, Open #1 vs immediate Open #2; pass --keep to retain)
+e2-check *args:
+    {{py}} backend/scripts/smoke_flow.py --base-url {{base_url}} --e2 {{args}}
+
 # Inspect a saved watchlist (e.g. `just watch 1`)
 watch id:
     {{py}} backend/scripts/smoke_flow.py --base-url {{base_url}} --watch {{id}}
