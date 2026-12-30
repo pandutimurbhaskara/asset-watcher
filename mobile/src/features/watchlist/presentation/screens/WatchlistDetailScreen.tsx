@@ -134,10 +134,8 @@ export function WatchlistDetailScreen({
       if (isReorderConflict(err)) {
         setActionBanner({
           tone: "conflict",
-          message: describeError(
-            err,
-            "Watchlist changed on another device. Reloaded the latest order.",
-          ),
+          message:
+            "This watchlist was updated elsewhere. Reloaded the latest items — please try your reorder again.",
         });
         await loadDetail({ silent: true, keepBanner: true });
       } else {

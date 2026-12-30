@@ -34,6 +34,7 @@ export function WatchlistListScreen({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const loadIdRef = useRef(0);
+  const creatingRef = useRef(false);
 
   const loadWatchlists = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -66,11 +67,13 @@ export function WatchlistListScreen({
   }, [loadWatchlists]);
 
   async function handleCreate() {
+    if (creatingRef.current) return;
     const trimmed = newName.trim();
     if (!trimmed) {
       setActionError("Enter a watchlist name first.");
       return;
     }
+    creatingRef.current = true;
     setCreating(true);
     setActionError(null);
     try {
@@ -80,6 +83,7 @@ export function WatchlistListScreen({
     } catch (err) {
       setActionError(describeError(err, "Could not create watchlist."));
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   }
@@ -116,6 +120,7 @@ export function WatchlistListScreen({
           onChangeText={setNewName}
           placeholder="New watchlist name (e.g. Core)"
           placeholderTextColor="#94A3B8"
+          editable={!creating}
           returnKeyType="done"
           onSubmitEditing={handleCreate}
         />

@@ -123,6 +123,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
+    overflow: "hidden",
     letterSpacing: 0.6,
   },
   emptyTitle: {
@@ -166,6 +167,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
+    overflow: "hidden",
     letterSpacing: 0.6,
   },
   errorTitle: {

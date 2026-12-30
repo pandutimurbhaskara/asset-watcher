@@ -218,6 +218,7 @@ const styles = StyleSheet.create({
   },
   datesRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     gap: 8,
   },

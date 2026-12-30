@@ -35,6 +35,8 @@ describe("formatDailyChange", () => {
     expect(formatDailyChange(0.287)).toEqual({ text: "+0.29%", direction: "up" });
     expect(formatDailyChange(-1.215)).toEqual({ text: "-1.22%", direction: "down" });
     expect(formatDailyChange(0)).toEqual({ text: "0.00%", direction: "flat" });
+    expect(formatDailyChange(0.001)).toEqual({ text: "0.00%", direction: "flat" });
+    expect(formatDailyChange(-0.001)).toEqual({ text: "0.00%", direction: "flat" });
     expect(formatDailyChange(null)).toEqual({ text: "—", direction: "missing" });
     expect(formatDailyChange(Number.NaN)).toEqual({ text: "—", direction: "missing" });
   });

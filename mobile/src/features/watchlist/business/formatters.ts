@@ -67,13 +67,13 @@ export function formatDailyChange(percent: number | null): FormattedChange {
   if (percent === null || !Number.isFinite(percent)) {
     return { text: "—", direction: "missing" };
   }
+  if (Math.abs(percent) < 0.005) {
+    return { text: "0.00%", direction: "flat" };
+  }
   if (percent > 0) {
     return { text: `+${percent.toFixed(2)}%`, direction: "up" };
   }
-  if (percent < 0) {
-    return { text: `${percent.toFixed(2)}%`, direction: "down" };
-  }
-  return { text: "0.00%", direction: "flat" };
+  return { text: `${percent.toFixed(2)}%`, direction: "down" };
 }
 
 export function formatPriceTimestamp(iso: string | null): string {
