@@ -157,6 +157,36 @@ def test_add_unknown_asset_returns_404_while_upstream_outage_returns_503(
         assert outage.status_code == 503
 
 
+def test_add_item_rejects_coingecko_200_corrupt_and_yahoo_200_server_error_with_503(
+    tmp_path: Path,
+) -> None:
+    with make_client(tmp_path) as (client, _, router):
+        router.get(f"{YAHOO_BASE_URL}/v8/finance/chart/BROKEN").mock(
+            return_value=httpx.Response(
+                200,
+                json={"chart": {"result": None, "error": {"code": "Internal Server Error", "description": "upstream bug"}}},
+            )
+        )
+        router.get(f"{COINGECKO_BASE_URL}/coins/bad-coin/market_chart").mock(
+            return_value=httpx.Response(200, json={"prices": "corrupt"})
+        )
+
+        wl_id = client.post("/watchlists", json={"name": "Corrupt"}).json()["id"]
+
+        r_stock = client.post(
+            f"/watchlists/{wl_id}/items",
+            json={"asset_type": "stock", "provider_id": "BROKEN"},
+        )
+        assert r_stock.status_code == 503
+
+        r_crypto = client.post(
+            f"/watchlists/{wl_id}/items",
+            json={"asset_type": "crypto", "provider_id": "bad-coin"},
+        )
+        assert r_crypto.status_code == 503
+
+
+
 def test_null_fields_never_coerced_to_zero_and_tiny_price_not_rounded(
     tmp_path: Path,
 ) -> None:

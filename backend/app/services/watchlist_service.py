@@ -155,8 +155,7 @@ class WatchlistService:
         )
 
     async def get_watchlist_detail(self, watchlist_id: int) -> WatchlistDetail:
-        wl = self._repo.get_watchlist(watchlist_id)
-        records = self._repo.list_items(watchlist_id)
+        wl, records = self._repo.get_watchlist_with_items(watchlist_id)
 
         before_yahoo = self._request_counter.get("yahoo", 0) if self._request_counter is not None else 0
         before_cg = self._request_counter.get("coingecko", 0) if self._request_counter is not None else 0

@@ -103,3 +103,20 @@ def test_reorder_rejects_stale_version_missing_item_extra_item_and_duplicate_ids
         (i1.id, 1),
         (i2.id, 2),
     ]
+
+
+def test_get_watchlist_with_items_returns_consistent_snapshot(tmp_path: Path) -> None:
+    repo, _ = _make_repo(tmp_path)
+    wl = repo.create_watchlist("Snap")
+    i1, _ = repo.add_item(wl.id, "stock", "AAPL", "AAPL", "Apple", "NASDAQ")
+    i2, v3 = repo.add_item(wl.id, "crypto", "ethereum", "ETH", "Ethereum", "Rank #2")
+
+    record, items = repo.get_watchlist_with_items(wl.id)
+    assert record.id == wl.id
+    assert record.version == v3
+    assert record.item_count == 2
+    assert [i.id for i in items] == [i1.id, i2.id]
+
+    with pytest.raises(WatchlistNotFoundError):
+        repo.get_watchlist_with_items(99999)
+

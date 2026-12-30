@@ -45,22 +45,36 @@ def is_ticker_like_query(query: str) -> bool:
     return bool(TICKER_QUERY_RE.match(query.strip()))
 
 
+def _to_finite_float(value: object) -> float | None:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(numeric):
+        return None
+    return numeric
+
+
 def is_valid_price(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 0
-    )
+    numeric = _to_finite_float(value)
+    return numeric is not None and numeric >= 0
 
 
 def is_valid_timestamp(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value > 0
-    )
+    numeric = _to_finite_float(value)
+    return numeric is not None and numeric > 0
+
+
+def _safe_fromtimestamp(ts_seconds: float, tz: timezone | ZoneInfo) -> datetime | None:
+    try:
+        dt = datetime.fromtimestamp(ts_seconds, tz=tz)
+    except (ValueError, OverflowError, OSError):
+        return None
+    if not (1 <= dt.year <= 9999):
+        return None
+    return dt
 
 
 def compute_daily_change_percent(
@@ -76,14 +90,16 @@ def compute_daily_change_percent(
 
 
 def _unix_seconds_to_utc_iso(ts_seconds: float) -> str:
-    return datetime.fromtimestamp(ts_seconds, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    dt = _safe_fromtimestamp(ts_seconds, timezone.utc)
+    assert dt is not None
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _resolve_timezone(tz_name: object) -> timezone | ZoneInfo:
     if isinstance(tz_name, str) and tz_name.strip():
         try:
             return ZoneInfo(tz_name.strip())
-        except ZoneInfoNotFoundError:
+        except (ZoneInfoNotFoundError, ValueError):
             return timezone.utc
     return timezone.utc
 
@@ -167,16 +183,29 @@ def parse_yahoo_chart(payload: Any) -> tuple[PriceQuote, dict[str, str | None]]:
     by_date: dict[date, tuple[float, float]] = {}
     if isinstance(timestamps, list):
         for ts, close in zip(timestamps, closes):
-            if is_valid_timestamp(ts) and is_valid_price(close):
-                trading_day = datetime.fromtimestamp(float(ts), tz=tz).date()
-                by_date[trading_day] = (float(ts), float(close))
+            ts_f = _to_finite_float(ts)
+            close_f = _to_finite_float(close)
+            if ts_f is None or ts_f <= 0 or close_f is None or close_f < 0:
+                continue
+            dt = _safe_fromtimestamp(ts_f, tz)
+            if dt is None or _safe_fromtimestamp(ts_f, timezone.utc) is None:
+                continue
+            trading_day = dt.date()
+            if trading_day not in by_date or ts_f >= by_date[trading_day][0]:
+                by_date[trading_day] = (ts_f, close_f)
 
-    reg_price = meta.get("regularMarketPrice")
-    reg_time = meta.get("regularMarketTime")
-    if is_valid_price(reg_price) and is_valid_timestamp(reg_time):
-        reg_day = datetime.fromtimestamp(float(reg_time), tz=tz).date()
-        if not by_date or reg_day >= max(by_date):
-            by_date[reg_day] = (float(reg_time), float(reg_price))
+    reg_price = _to_finite_float(meta.get("regularMarketPrice"))
+    reg_time = _to_finite_float(meta.get("regularMarketTime"))
+    if reg_price is not None and reg_price >= 0 and reg_time is not None and reg_time > 0:
+        reg_dt = _safe_fromtimestamp(reg_time, tz)
+        if reg_dt is not None and _safe_fromtimestamp(reg_time, timezone.utc) is not None:
+            reg_day = reg_dt.date()
+            if not by_date:
+                by_date[reg_day] = (reg_time, reg_price)
+            else:
+                max_day = max(by_date)
+                if reg_day > max_day or (reg_day == max_day and reg_time >= by_date[reg_day][0]):
+                    by_date[reg_day] = (reg_time, reg_price)
 
     if not by_date:
         return _unavailable_quote("No valid price data in Yahoo response"), extracted_meta
@@ -240,9 +269,13 @@ def parse_coingecko_market_chart(payload: Any) -> PriceQuote:
     for point in raw_prices:
         if not isinstance(point, (list, tuple)) or len(point) < 2:
             continue
-        ts_ms, price = point[0], point[1]
-        if is_valid_timestamp(ts_ms) and is_valid_price(price):
-            by_ts_ms[float(ts_ms)] = float(price)
+        ts_ms = _to_finite_float(point[0])
+        price = _to_finite_float(point[1])
+        if ts_ms is None or ts_ms <= 0 or price is None or price < 0:
+            continue
+        if _safe_fromtimestamp(ts_ms / 1000.0, timezone.utc) is None:
+            continue
+        by_ts_ms[ts_ms] = price
 
     if not by_ts_ms:
         return _unavailable_quote("No valid price data in CoinGecko response")

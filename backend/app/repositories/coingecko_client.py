@@ -32,7 +32,13 @@ class CoinGeckoClient:
         self._retry_backoff_seconds = retry_backoff_seconds
         self._request_counter = request_counter
 
-    async def _get_json(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def _get_json(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        *,
+        not_found_as_missing_asset: bool = False,
+    ) -> dict[str, Any]:
         url = f"{self._base_url}{path}"
         response: httpx.Response | None = None
 
@@ -48,7 +54,7 @@ class CoinGeckoClient:
                     )
                 except httpx.TimeoutException as exc:
                     raise UpstreamUnavailableError("CoinGecko timed out") from exc
-                except httpx.HTTPError as exc:
+                except (httpx.HTTPError, httpx.InvalidURL) as exc:
                     raise UpstreamUnavailableError(f"CoinGecko request failed: {exc}") from exc
 
             if response.status_code == 429 and attempt == 0:
@@ -61,7 +67,7 @@ class CoinGeckoClient:
             break
 
         assert response is not None
-        if response.status_code == 404:
+        if response.status_code == 404 and not_found_as_missing_asset:
             raise UpstreamAssetNotFoundError("Coin not found on CoinGecko")
         if response.status_code == 429:
             raise UpstreamUnavailableError("CoinGecko rate limited (429)")
@@ -88,7 +94,16 @@ class CoinGeckoClient:
 
     async def fetch_market_chart(self, provider_id: str) -> dict[str, Any]:
         quoted = quote(provider_id, safe="")
-        return await self._get_json(
+        payload = await self._get_json(
             f"/coins/{quoted}/market_chart",
             params={"vs_currency": "usd", "days": "1"},
+            not_found_as_missing_asset=True,
         )
+        if "error" in payload and payload["error"]:
+            err_msg = str(payload["error"])
+            if "not found" in err_msg.lower():
+                raise UpstreamAssetNotFoundError(err_msg)
+            raise UpstreamUnavailableError(f"CoinGecko error: {err_msg}")
+        if not isinstance(payload.get("prices"), list):
+            raise UpstreamUnavailableError("Invalid CoinGecko prices list")
+        return payload

@@ -108,3 +108,46 @@ def test_coingecko_client_classifies_404_and_exhausted_429() -> None:
             assert counts["coingecko"] == 3  # 1 (404) + 2 (429 + 1 retry)
 
     asyncio.run(run())
+
+
+def test_clients_classify_http_200_error_corrupt_payloads_and_invalid_url() -> None:
+    async def run() -> None:
+        with respx.mock(assert_all_mocked=True) as router:
+            router.get("https://yahoo.test/v8/finance/chart/ERR500").mock(
+                return_value=httpx.Response(
+                    200,
+                    json={"chart": {"result": None, "error": {"code": "Internal Server Error", "description": "boom"}}},
+                )
+            )
+            router.get("https://yahoo.test/v8/finance/chart/EMPTY").mock(
+                return_value=httpx.Response(200, json={})
+            )
+            router.get("https://cg.test/coins/ghost/market_chart").mock(
+                return_value=httpx.Response(200, json={"error": "coin not found"})
+            )
+            router.get("https://cg.test/coins/corrupt/market_chart").mock(
+                return_value=httpx.Response(200, json={"prices": "corrupt"})
+            )
+
+            async with httpx.AsyncClient() as http_client:
+                y_client = YahooClient(http_client=http_client, base_url="https://yahoo.test", retry_backoff_seconds=0.0)
+                c_client = CoinGeckoClient(http_client=http_client, base_url="https://cg.test", retry_backoff_seconds=0.0)
+
+                with pytest.raises(UpstreamUnavailableError):
+                    await y_client.fetch_chart("ERR500")
+                with pytest.raises(UpstreamUnavailableError):
+                    await y_client.fetch_chart("EMPTY")
+                with pytest.raises(UpstreamAssetNotFoundError):
+                    await c_client.fetch_market_chart("ghost")
+                with pytest.raises(UpstreamUnavailableError):
+                    await c_client.fetch_market_chart("corrupt")
+
+                bad_y = YahooClient(http_client=http_client, base_url="http://[::1", retry_backoff_seconds=0.0)
+                bad_c = CoinGeckoClient(http_client=http_client, base_url="http://[::1", retry_backoff_seconds=0.0)
+                with pytest.raises(UpstreamUnavailableError):
+                    await bad_y.fetch_chart("AAPL")
+                with pytest.raises(UpstreamUnavailableError):
+                    await bad_c.fetch_market_chart("ethereum")
+
+    asyncio.run(run())
+

@@ -147,3 +147,22 @@ def test_search_rejects_blank_query(tmp_path: Path) -> None:
     with make_client(tmp_path) as (client, _, _):
         resp = client.get("/search", params={"q": "   "})
     assert resp.status_code == 422
+
+
+def test_search_404_marks_provider_unhealthy(tmp_path: Path) -> None:
+    with make_client(tmp_path) as (client, _, router):
+        router.get(f"{YAHOO_BASE_URL}/v1/finance/search").mock(
+            return_value=httpx.Response(404, text="not found")
+        )
+        router.get(f"{COINGECKO_BASE_URL}/search").mock(
+            return_value=httpx.Response(404, text="not found")
+        )
+
+        resp = client.get("/search", params={"q": "AAPL"})
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["results"] == []
+    assert body["provider_statuses"]["yahoo"]["ok"] is False
+    assert body["provider_statuses"]["coingecko"]["ok"] is False
+

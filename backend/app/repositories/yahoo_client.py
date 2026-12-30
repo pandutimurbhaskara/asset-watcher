@@ -52,7 +52,13 @@ class YahooClient:
         self._retry_backoff_seconds = retry_backoff_seconds
         self._request_counter = request_counter
 
-    async def _get_json(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def _get_json(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        *,
+        not_found_as_missing_asset: bool = False,
+    ) -> dict[str, Any]:
         url = f"{self._base_url}{path}"
         response: httpx.Response | None = None
 
@@ -64,7 +70,7 @@ class YahooClient:
                     response = await self._http.get(url, params=params, headers=YAHOO_HEADERS)
                 except httpx.TimeoutException as exc:
                     raise UpstreamUnavailableError("Yahoo Finance timed out") from exc
-                except httpx.HTTPError as exc:
+                except (httpx.HTTPError, httpx.InvalidURL) as exc:
                     raise UpstreamUnavailableError(f"Yahoo Finance request failed: {exc}") from exc
 
             if response.status_code == 429 and attempt == 0:
@@ -77,7 +83,7 @@ class YahooClient:
             break
 
         assert response is not None
-        if response.status_code == 404:
+        if response.status_code == 404 and not_found_as_missing_asset:
             raise UpstreamAssetNotFoundError("Stock not found on Yahoo Finance")
         if response.status_code == 429:
             raise UpstreamUnavailableError("Yahoo Finance rate limited (429)")
@@ -110,15 +116,20 @@ class YahooClient:
         payload = await self._get_json(
             f"/v8/finance/chart/{quoted}",
             params={"interval": "1d", "range": "5d"},
+            not_found_as_missing_asset=True,
         )
         chart = payload.get("chart")
-        if isinstance(chart, dict):
-            error = chart.get("error")
-            results = chart.get("result")
-            if (not results) and isinstance(error, dict):
-                code = str(error.get("code", "")).lower()
-                if "not found" in code or "bad request" in code:
-                    raise UpstreamAssetNotFoundError(
-                        str(error.get("description") or f"Unknown stock: {provider_id}")
-                    )
+        if not isinstance(chart, dict):
+            raise UpstreamUnavailableError("Invalid Yahoo chart response")
+        error = chart.get("error")
+        results = chart.get("result")
+        if (not results) and isinstance(error, dict):
+            code = str(error.get("code", "")).lower()
+            if "not found" in code or "bad request" in code:
+                raise UpstreamAssetNotFoundError(
+                    str(error.get("description") or f"Unknown stock: {provider_id}")
+                )
+            raise UpstreamUnavailableError(
+                str(error.get("description") or f"Yahoo Finance error ({error.get('code')})")
+            )
         return payload

@@ -166,6 +166,50 @@ class WatchlistRepository:
             conn.close()
         return [_row_to_item(row) for row in rows]
 
+    def get_watchlist_with_items(
+        self, watchlist_id: int
+    ) -> tuple[WatchlistRecord, list[WatchlistItemRecord]]:
+        conn = get_connection(self._db_path)
+        try:
+            conn.execute("BEGIN")
+            wl_row = conn.execute(
+                """
+                SELECT id, name, version, created_at
+                FROM watchlists
+                WHERE id = ?
+                """,
+                (watchlist_id,),
+            ).fetchone()
+            if wl_row is None:
+                raise WatchlistNotFoundError(f"Watchlist {watchlist_id} not found")
+            item_rows = conn.execute(
+                """
+                SELECT id, watchlist_id, asset_type, provider_id, symbol, name,
+                       exchange_or_market, position, added_at
+                FROM watchlist_items
+                WHERE watchlist_id = ?
+                ORDER BY position ASC, id ASC
+                """,
+                (watchlist_id,),
+            ).fetchall()
+            conn.execute("COMMIT")
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+        items = [_row_to_item(row) for row in item_rows]
+        wl = WatchlistRecord(
+            id=wl_row["id"],
+            name=wl_row["name"],
+            version=wl_row["version"],
+            item_count=len(items),
+            created_at=wl_row["created_at"],
+        )
+        return wl, items
+
     def has_asset(self, watchlist_id: int, asset_type: str, provider_id: str) -> bool:
         conn = get_connection(self._db_path)
         try:

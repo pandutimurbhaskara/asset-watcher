@@ -217,3 +217,80 @@ def test_sub_cent_and_high_price_precision_preserved() -> None:
     assert meta["symbol"] == "BRK.A"
     assert stock_quote.latest_price == 700000.0
     assert stock_quote.previous_price == 690000.0
+
+
+def test_yahoo_and_coingecko_reject_out_of_range_timestamps_and_huge_ints() -> None:
+    yahoo_bad = {
+        "chart": {
+            "result": [
+                {
+                    "meta": {
+                        "symbol": "ODD",
+                        "exchangeTimezoneName": "UTC",
+                        "regularMarketTime": 1e20,
+                        "regularMarketPrice": 10**400,
+                    },
+                    "timestamp": [1798554600000, 1e20, 10**400],
+                    "indicators": {"quote": [{"close": [100.0, 10**400, 200.0]}]},
+                }
+            ],
+            "error": None,
+        }
+    }
+    yq, _ = parse_yahoo_chart(yahoo_bad)
+    assert yq.price_status == PriceStatus.UNAVAILABLE
+    assert yq.latest_price is None
+
+    cg_bad = {"prices": [[1e16, 100.0], [1e20, 200.0], [10**400, 10**400]]}
+    cq = parse_coingecko_market_chart(cg_bad)
+    assert cq.price_status == PriceStatus.UNAVAILABLE
+    assert cq.latest_price is None
+
+
+def test_yahoo_malformed_exchange_timezone_falls_back_to_utc() -> None:
+    for bad_tz in ("/UTC", "../etc/passwd", "America/New_York/"):
+        payload = {
+            "chart": {
+                "result": [
+                    {
+                        "meta": {"symbol": "AAPL", "exchangeTimezoneName": bad_tz},
+                        "timestamp": [1798468200, 1798554600],
+                        "indicators": {"quote": [{"close": [100.0, 105.0]}]},
+                    }
+                ],
+                "error": None,
+            }
+        }
+        quote, _ = parse_yahoo_chart(payload)
+        assert quote.price_status == PriceStatus.OK
+        assert quote.daily_change_percent == pytest.approx(5.0)
+
+
+def test_yahoo_out_of_order_same_day_bars_keep_latest_timestamp() -> None:
+    payload = {
+        "chart": {
+            "result": [
+                {
+                    "meta": {
+                        "symbol": "AAPL",
+                        "exchangeTimezoneName": "America/New_York",
+                        "regularMarketTime": 1798554600,  # older than 1798569000
+                        "regularMarketPrice": 205.0,
+                    },
+                    "timestamp": [
+                        1798468200,  # 2026-12-28 14:30Z
+                        1798569000,  # 2026-12-29 18:30Z (later)
+                        1798554600,  # 2026-12-29 14:30Z (earlier, out of order)
+                    ],
+                    "indicators": {"quote": [{"close": [200.0, 215.0, 205.0]}]},
+                }
+            ],
+            "error": None,
+        }
+    }
+    quote, _ = parse_yahoo_chart(payload)
+    assert quote.price_status == PriceStatus.OK
+    assert quote.latest_price == 215.0
+    assert quote.previous_price == 200.0
+    assert quote.daily_change_percent == pytest.approx(7.5)
+
