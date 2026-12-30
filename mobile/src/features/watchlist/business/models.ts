@@ -18,6 +18,7 @@ export interface PartialDataBanner {
   title: string;
   details: string[];
   affectedCount: number;
+  allUnavailable: boolean;
 }
 
 export interface WatchlistSummary {

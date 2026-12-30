@@ -9,6 +9,8 @@ import {
   View,
 } from "react-native";
 
+import { useI18n } from "../../../../infrastructure/i18n/I18nContext";
+import { useTheme } from "../../../../infrastructure/theme/ThemeContext";
 import type {
   WatchlistListScreenState,
   WatchlistSummary,
@@ -21,12 +23,17 @@ import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 interface WatchlistListScreenProps {
   service: WatchlistService;
   onOpenWatchlist: (watchlist: WatchlistSummary) => void;
+  onOpenSettings: () => void;
 }
 
 export function WatchlistListScreen({
   service,
   onOpenWatchlist,
+  onOpenSettings,
 }: WatchlistListScreenProps) {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+
   const [state, setState] = useState<WatchlistListScreenState>({ kind: "loading" });
   const [refreshing, setRefreshing] = useState(false);
   const [newName, setNewName] = useState("");
@@ -37,6 +44,8 @@ export function WatchlistListScreen({
   const loadIdRef = useRef(0);
   const creatingRef = useRef(false);
   const deletingRef = useRef(false);
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const loadWatchlists = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -54,7 +63,7 @@ export function WatchlistListScreen({
         if (reqId !== loadIdRef.current) return;
         setState({
           kind: "error",
-          message: describeError(err, "Could not load watchlists."),
+          message: describeError(err, tRef.current("couldNotLoadWatchlists")),
         });
       } finally {
         if (reqId === loadIdRef.current) {
@@ -76,7 +85,7 @@ export function WatchlistListScreen({
     if (creatingRef.current) return;
     const trimmed = newName.trim();
     if (!trimmed) {
-      setActionError("Enter a watchlist name first.");
+      setActionError(t("enterWatchlistNameError"));
       return;
     }
     creatingRef.current = true;
@@ -87,7 +96,7 @@ export function WatchlistListScreen({
       setNewName("");
       await loadWatchlists({ silent: true });
     } catch (err) {
-      setActionError(describeError(err, "Could not create watchlist."));
+      setActionError(describeError(err, t("couldNotCreateWatchlist")));
     } finally {
       creatingRef.current = false;
       setCreating(false);
@@ -104,7 +113,7 @@ export function WatchlistListScreen({
       await service.deleteWatchlist(watchlistId);
       await loadWatchlists({ silent: true });
     } catch (err) {
-      setActionError(describeError(err, "Could not delete watchlist."));
+      setActionError(describeError(err, t("couldNotDeleteWatchlist")));
     } finally {
       deletingRef.current = false;
       setDeletingId(null);
@@ -117,33 +126,78 @@ export function WatchlistListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>NanoStreet Watchlists</Text>
-          <Text style={styles.subtitle}>Stocks & Crypto</Text>
+    <View style={[styles.container, { backgroundColor: colors.screenBg }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surfaceBg,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <View style={styles.titleBlock}>
+          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+            {t("appTitle")}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+            {t("appSubtitle")}
+          </Text>
         </View>
-        <Pressable
-          style={({ pressed }) => [
-            styles.refreshBtn,
-            refreshing && styles.disabled,
-            pressed && styles.pressed,
-          ]}
-          disabled={refreshing}
-          onPress={handleRefresh}
-          accessibilityLabel="Refresh watchlists"
-        >
-          <Text style={styles.refreshBtnText}>{refreshing ? "Refreshing..." : "Refresh"}</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.headerBtn,
+              { backgroundColor: colors.secondaryBtnBg },
+              refreshing && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+            disabled={refreshing}
+            onPress={handleRefresh}
+            accessibilityLabel={t("refresh")}
+          >
+            <Text style={[styles.headerBtnText, { color: colors.secondaryBtnText }]}>
+              {refreshing ? t("refreshing") : t("refresh")}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.headerBtn,
+              { backgroundColor: colors.secondaryBtnBg },
+              pressed && styles.pressed,
+            ]}
+            onPress={onOpenSettings}
+            accessibilityLabel={t("settings")}
+          >
+            <Text style={[styles.headerBtnText, { color: colors.secondaryBtnText }]}>
+              ⚙
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
-      <View style={styles.createRow}>
+      <View
+        style={[
+          styles.createRow,
+          {
+            backgroundColor: colors.surfaceBg,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: colors.inputBorder,
+              color: colors.textPrimary,
+            },
+          ]}
           value={newName}
           onChangeText={setNewName}
-          placeholder="New watchlist name (e.g. Core)"
-          placeholderTextColor="#94A3B8"
+          placeholder={t("newWatchlistPlaceholder")}
+          placeholderTextColor={colors.textMuted}
           editable={!creating}
           returnKeyType="done"
           onSubmitEditing={handleCreate}
@@ -151,49 +205,79 @@ export function WatchlistListScreen({
         <Pressable
           style={({ pressed }) => [
             styles.createBtn,
+            { backgroundColor: colors.primaryBtnBg },
             creating && styles.disabled,
             pressed && styles.pressed,
           ]}
           disabled={creating}
           onPress={handleCreate}
         >
-          <Text style={styles.createBtnText}>{creating ? "Creating..." : "Create"}</Text>
+          <Text style={[styles.createBtnText, { color: colors.primaryBtnText }]}>
+            {creating ? t("creating") : t("create")}
+          </Text>
         </Pressable>
       </View>
 
       {actionError ? (
-        <View style={styles.actionError}>
-          <Text style={styles.actionErrorText}>{actionError}</Text>
+        <View
+          style={[
+            styles.actionError,
+            {
+              backgroundColor: colors.errorBg,
+              borderColor: colors.errorBorder,
+            },
+          ]}
+        >
+          <Text style={[styles.actionErrorText, { color: colors.errorTitle }]}>
+            {actionError}
+          </Text>
         </View>
       ) : null}
 
       {state.kind === "loading" ? (
-        <LoadingState label="Loading watchlists..." />
+        <LoadingState label={t("loadingWatchlists")} />
       ) : state.kind === "error" ? (
         <ErrorState
-          title="Could not load watchlists"
+          title={t("couldNotLoadWatchlistsTitle")}
           message={state.message}
           onRetry={() => void loadWatchlists()}
         />
       ) : state.kind === "empty" ? (
         <EmptyState
-          title="No watchlists yet"
-          subtitle="Create a named watchlist above to start tracking stocks and crypto."
+          title={t("noWatchlistsTitle")}
+          subtitle={t("noWatchlistsSubtitle")}
         />
       ) : (
         <FlatList
           data={state.watchlists}
-          extraData={{ confirmDeleteId, deletingId }}
+          extraData={{ confirmDeleteId, deletingId, locale, colors }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.accent}
+            />
           }
           renderItem={({ item }) => {
             const isDeleting = deletingId === item.id;
             const isConfirming = confirmDeleteId === item.id;
+            const countLabel =
+              item.itemCount === 1
+                ? t("assetSingular", { count: item.itemCount })
+                : t("assetPlural", { count: item.itemCount });
+
             return (
-              <View style={styles.card}>
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: colors.surfaceBg,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
                 <Pressable
                   style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
                   onPress={() => {
@@ -202,24 +286,35 @@ export function WatchlistListScreen({
                   }}
                   disabled={isDeleting}
                 >
-                  <Text style={styles.cardTitle}>{item.name}</Text>
-                  <Text style={styles.cardMeta}>
-                    {item.itemCount} {item.itemCount === 1 ? "asset" : "assets"}
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.cardMeta, { color: colors.textMuted }]}>
+                    {countLabel}
                   </Text>
                 </Pressable>
                 {isConfirming ? (
                   <View style={styles.confirmGroup}>
                     <Pressable
-                      style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+                      style={({ pressed }) => [
+                        styles.cancelBtn,
+                        { backgroundColor: colors.secondaryBtnBg },
+                        pressed && styles.pressed,
+                      ]}
                       onPress={() => setConfirmDeleteId(null)}
                       disabled={deletingId !== null}
                       hitSlop={6}
                     >
-                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                      <Text
+                        style={[styles.cancelBtnText, { color: colors.secondaryBtnText }]}
+                      >
+                        {t("cancel")}
+                      </Text>
                     </Pressable>
                     <Pressable
                       style={({ pressed }) => [
                         styles.confirmDeleteBtn,
+                        { backgroundColor: colors.errorBtnBg },
                         isDeleting && styles.disabled,
                         pressed && styles.pressed,
                       ]}
@@ -227,13 +322,21 @@ export function WatchlistListScreen({
                       onPress={() => void handleDelete(item.id)}
                       hitSlop={6}
                     >
-                      <Text style={styles.confirmDeleteBtnText}>Confirm</Text>
+                      <Text
+                        style={[
+                          styles.confirmDeleteBtnText,
+                          { color: colors.errorBtnText },
+                        ]}
+                      >
+                        {t("confirm")}
+                      </Text>
                     </Pressable>
                   </View>
                 ) : (
                   <Pressable
                     style={({ pressed }) => [
                       styles.deleteBtn,
+                      { backgroundColor: colors.dangerSoftBg },
                       isDeleting && styles.disabled,
                       pressed && styles.pressed,
                     ]}
@@ -241,8 +344,10 @@ export function WatchlistListScreen({
                     onPress={() => setConfirmDeleteId(item.id)}
                     hitSlop={6}
                   >
-                    <Text style={styles.deleteBtnText}>
-                      {isDeleting ? "Deleting..." : "Delete"}
+                    <Text
+                      style={[styles.deleteBtnText, { color: colors.dangerSoftText }]}
+                    >
+                      {isDeleting ? t("deleting") : t("delete")}
                     </Text>
                   </Pressable>
                 )}
@@ -258,7 +363,6 @@ export function WatchlistListScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
   },
   header: {
     flexDirection: "row",
@@ -267,59 +371,54 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 12,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    gap: 12,
+    gap: 10,
   },
-  refreshBtn: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  refreshBtnText: {
-    color: "#334155",
-    fontSize: 13,
-    fontWeight: "600",
+  titleBlock: {
+    flex: 1,
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: "800",
-    color: "#0F172A",
   },
   subtitle: {
     fontSize: 13,
-    color: "#64748B",
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  headerBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  headerBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   createRow: {
     flexDirection: "row",
     padding: 16,
     gap: 8,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
   },
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: "#0F172A",
-    backgroundColor: "#FFFFFF",
   },
   createBtn: {
-    backgroundColor: "#0F172A",
     paddingHorizontal: 16,
     justifyContent: "center",
     borderRadius: 8,
   },
   createBtnText: {
-    color: "#FFFFFF",
     fontWeight: "600",
     fontSize: 14,
   },
@@ -328,12 +427,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#FEF2F2",
     borderWidth: 1,
-    borderColor: "#DC2626",
   },
   actionErrorText: {
-    color: "#991B1B",
     fontSize: 13,
     fontWeight: "500",
   },
@@ -347,9 +443,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
     gap: 12,
   },
   cardMain: {
@@ -359,20 +453,16 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#0F172A",
   },
   cardMeta: {
     fontSize: 13,
-    color: "#64748B",
   },
   deleteBtn: {
-    backgroundColor: "#FEE2E2",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
   },
   deleteBtnText: {
-    color: "#B91C1C",
     fontSize: 13,
     fontWeight: "600",
   },
@@ -382,24 +472,20 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cancelBtn: {
-    backgroundColor: "#F1F5F9",
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
   cancelBtnText: {
-    color: "#334155",
     fontSize: 13,
     fontWeight: "600",
   },
   confirmDeleteBtn: {
-    backgroundColor: "#DC2626",
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
   confirmDeleteBtnText: {
-    color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "600",
   },

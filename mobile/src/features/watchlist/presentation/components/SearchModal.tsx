@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useI18n } from "../../../../infrastructure/i18n/I18nContext";
+import { useTheme } from "../../../../infrastructure/theme/ThemeContext";
 import {
   assetKey,
   type SearchResultItem,
@@ -36,6 +38,9 @@ export function SearchModal({
   onAdded,
   onClose,
 }: SearchModalProps) {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [addingKey, setAddingKey] = useState<string | null>(null);
@@ -69,7 +74,7 @@ export function SearchModal({
   async function handleSearch() {
     const trimmed = query.trim();
     if (!trimmed) {
-      setErrorMsg("Enter a ticker or name (e.g. BRK.B, ETH, Apple).");
+      setErrorMsg(t("searchEmptyInputError"));
       return;
     }
 
@@ -86,7 +91,7 @@ export function SearchModal({
       setHasSearched(true);
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
-      setErrorMsg(describeError(err, "Search failed. Please try again."));
+      setErrorMsg(describeError(err, t("searchFailedError")));
       setResults([]);
       setProviderWarnings([]);
     } finally {
@@ -118,11 +123,15 @@ export function SearchModal({
           next.add(key);
           return next;
         });
-        setLastAddedMessage(`Added ${item.symbol} (${item.assetType})`);
+        const assetLabel =
+          item.assetType === "stock" ? t("stockBadge") : t("cryptoBadge");
+        setLastAddedMessage(
+          t("addedAssetBanner", { symbol: item.symbol, assetType: assetLabel }),
+        );
       }
     } catch (err) {
       if (sessionId === sessionIdRef.current) {
-        setErrorMsg(describeError(err, `Could not add ${item.symbol}.`));
+        setErrorMsg(describeError(err, t("couldNotAddAsset", { symbol: item.symbol })));
       }
     } finally {
       if (sessionId === sessionIdRef.current) {
@@ -134,159 +143,271 @@ export function SearchModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.outer}>
-        <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Search & Add Assets</Text>
-          <Pressable
-            style={({ pressed }) => [pressed && styles.pressed]}
-            onPress={onClose}
-            hitSlop={8}
-          >
-            <Text style={styles.closeText}>
-              {addedKeys.size > 0 ? `Done (${addedKeys.size})` : "Done"}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.inputWrap}>
-            <TextInput
-              style={styles.input}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Try BRK.B, ETH, AAPL, bitcoin..."
-              placeholderTextColor="#94A3B8"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="search"
-              onSubmitEditing={handleSearch}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
-                onPress={() => {
-                  setQuery("");
-                  setErrorMsg(null);
-                }}
-                hitSlop={6}
-                accessibilityLabel="Clear search query"
-              >
-                <Text style={styles.clearBtnText}>✕</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <Pressable
-            style={({ pressed }) => [
-              styles.searchBtn,
-              searching && styles.disabled,
-              pressed && styles.pressed,
+      <SafeAreaView style={[styles.outer, { backgroundColor: colors.outerBg }]}>
+        <View style={[styles.container, { backgroundColor: colors.screenBg }]}>
+          <View
+            style={[
+              styles.header,
+              {
+                backgroundColor: colors.surfaceBg,
+                borderBottomColor: colors.border,
+              },
             ]}
-            disabled={searching}
-            onPress={handleSearch}
           >
-            <Text style={styles.searchBtnText}>Search</Text>
-          </Pressable>
-        </View>
-
-        {lastAddedMessage ? (
-          <View style={styles.successBanner}>
-            <Text style={styles.successText}>{lastAddedMessage}</Text>
-          </View>
-        ) : null}
-
-        {errorMsg ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{errorMsg}</Text>
-          </View>
-        ) : null}
-
-        {providerWarnings.length > 0 ? (
-          <View style={styles.warningBanner}>
-            <Text style={styles.warningTitle}>Partial search results</Text>
-            {providerWarnings.map((w, idx) => (
-              <Text key={`${idx}-${w}`} style={styles.warningText}>
-                • {w}
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {t("searchModalTitle")}
+            </Text>
+            <Pressable
+              style={({ pressed }) => [pressed && styles.pressed]}
+              onPress={onClose}
+              hitSlop={8}
+            >
+              <Text style={[styles.closeText, { color: colors.accent }]}>
+                {addedKeys.size > 0
+                  ? t("doneWithCount", { count: addedKeys.size })
+                  : t("done")}
               </Text>
-            ))}
+            </Pressable>
           </View>
-        ) : null}
 
-        {searching ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color="#1D4ED8" />
-            <Text style={styles.hint}>Searching stocks & crypto...</Text>
+          <View
+            style={[
+              styles.searchRow,
+              {
+                backgroundColor: colors.surfaceBg,
+                borderBottomColor: colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.inputWrap,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.inputBorder,
+                },
+              ]}
+            >
+              <TextInput
+                style={[styles.input, { color: colors.textPrimary }]}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t("searchPlaceholder")}
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="search"
+                onSubmitEditing={handleSearch}
+              />
+              {query.length > 0 ? (
+                <Pressable
+                  style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
+                  onPress={() => {
+                    setQuery("");
+                    setErrorMsg(null);
+                  }}
+                  hitSlop={6}
+                  accessibilityLabel="Clear search query"
+                >
+                  <Text style={[styles.clearBtnText, { color: colors.textMuted }]}>
+                    ✕
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Pressable
+              style={({ pressed }) => [
+                styles.searchBtn,
+                { backgroundColor: colors.primaryBtnBg },
+                searching && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+              disabled={searching}
+              onPress={handleSearch}
+            >
+              <Text style={[styles.searchBtnText, { color: colors.primaryBtnText }]}>
+                {t("searchButton")}
+              </Text>
+            </Pressable>
           </View>
-        ) : (
-          <FlatList
-            data={results}
-            extraData={{ addingKey, existingKeys, addedKeys }}
-            keyExtractor={(item) => assetKey(item.assetType, item.providerId)}
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              hasSearched ? (
-                <Text style={styles.emptyText}>No matching stocks or crypto found.</Text>
-              ) : (
-                <Text style={styles.emptyText}>
-                  Search by ticker or name to add stocks or crypto.
+
+          {lastAddedMessage ? (
+            <View
+              style={[
+                styles.successBanner,
+                {
+                  backgroundColor: colors.successBg,
+                  borderColor: colors.successBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.successText, { color: colors.successText }]}>
+                {lastAddedMessage}
+              </Text>
+            </View>
+          ) : null}
+
+          {errorMsg ? (
+            <View
+              style={[
+                styles.errorBanner,
+                {
+                  backgroundColor: colors.errorBg,
+                  borderColor: colors.errorBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.errorTitle }]}>
+                {errorMsg}
+              </Text>
+            </View>
+          ) : null}
+
+          {providerWarnings.length > 0 ? (
+            <View
+              style={[
+                styles.warningBanner,
+                {
+                  backgroundColor: colors.warningBg,
+                  borderColor: colors.warningBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.warningTitle, { color: colors.warningTitle }]}>
+                {t("partialSearchTitle")}
+              </Text>
+              {providerWarnings.map((w, idx) => (
+                <Text
+                  key={`${idx}-${w}`}
+                  style={[styles.warningText, { color: colors.warningText }]}
+                >
+                  • {w}
                 </Text>
-              )
-            }
-            renderItem={({ item }) => {
-              const key = assetKey(item.assetType, item.providerId);
-              const alreadyAdded = existingKeys.has(key) || addedKeys.has(key);
-              const isAdding = addingKey === key;
-              const isStock = item.assetType === "stock";
+              ))}
+            </View>
+          ) : null}
 
-              return (
-                <View style={styles.resultRow}>
-                  <View style={styles.resultInfo}>
-                    <View style={styles.resultTop}>
-                      <Text style={styles.resultSymbol}>{item.symbol}</Text>
-                      <View
-                        style={[
-                          styles.badge,
-                          isStock ? styles.stockBadge : styles.cryptoBadge,
-                        ]}
-                      >
-                        <Text
+          {searching ? (
+            <View style={styles.center}>
+              <ActivityIndicator size="large" color={colors.accent} />
+              <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                {t("searchingHint")}
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={results}
+              extraData={{ addingKey, existingKeys, addedKeys, locale, colors }}
+              keyExtractor={(item) => assetKey(item.assetType, item.providerId)}
+              contentContainerStyle={styles.listContent}
+              ListEmptyComponent={
+                hasSearched ? (
+                  <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                    {t("noSearchMatches")}
+                  </Text>
+                ) : (
+                  <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                    {t("searchInitialHint")}
+                  </Text>
+                )
+              }
+              renderItem={({ item }) => {
+                const key = assetKey(item.assetType, item.providerId);
+                const alreadyAdded = existingKeys.has(key) || addedKeys.has(key);
+                const isAdding = addingKey === key;
+                const isStock = item.assetType === "stock";
+
+                return (
+                  <View
+                    style={[
+                      styles.resultRow,
+                      {
+                        backgroundColor: colors.surfaceBg,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={styles.resultInfo}>
+                      <View style={styles.resultTop}>
+                        <Text style={[styles.resultSymbol, { color: colors.textPrimary }]}>
+                          {item.symbol}
+                        </Text>
+                        <View
                           style={[
-                            styles.badgeText,
-                            isStock ? styles.stockText : styles.cryptoText,
+                            styles.badge,
+                            {
+                              backgroundColor: isStock
+                                ? colors.stockBadgeBg
+                                : colors.cryptoBadgeBg,
+                            },
                           ]}
                         >
-                          {isStock ? "STOCK" : "CRYPTO"}
-                        </Text>
+                          <Text
+                            style={[
+                              styles.badgeText,
+                              {
+                                color: isStock
+                                  ? colors.stockBadgeText
+                                  : colors.cryptoBadgeText,
+                              },
+                            ]}
+                          >
+                            {isStock ? t("stockBadge") : t("cryptoBadge")}
+                          </Text>
+                        </View>
+                        {item.exchangeOrMarket ? (
+                          <Text style={[styles.market, { color: colors.textMuted }]}>
+                            {item.exchangeOrMarket}
+                          </Text>
+                        ) : null}
                       </View>
-                      {item.exchangeOrMarket ? (
-                        <Text style={styles.market}>{item.exchangeOrMarket}</Text>
-                      ) : null}
+                      <Text
+                        style={[styles.resultName, { color: colors.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {item.name}
+                      </Text>
+                      <Text style={[styles.providerId, { color: colors.textMuted }]}>
+                        {t("providerIdLabel", { id: item.providerId })}
+                      </Text>
                     </View>
-                    <Text style={styles.resultName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={styles.providerId}>ID: {item.providerId}</Text>
-                  </View>
 
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.addBtn,
-                      alreadyAdded && styles.addedBtn,
-                      (alreadyAdded || isAdding || addingKey !== null) && styles.disabled,
-                      pressed && styles.pressed,
-                    ]}
-                    disabled={alreadyAdded || addingKey !== null}
-                    onPress={() => handleAdd(item)}
-                  >
-                    <Text style={[styles.addBtnText, alreadyAdded && styles.addedBtnText]}>
-                      {alreadyAdded ? "Added" : isAdding ? "Adding..." : "Add"}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            }}
-          />
-        )}
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.addBtn,
+                        {
+                          backgroundColor: alreadyAdded
+                            ? colors.secondaryBtnBg
+                            : colors.accent,
+                        },
+                        (alreadyAdded || isAdding || addingKey !== null) && styles.disabled,
+                        pressed && styles.pressed,
+                      ]}
+                      disabled={alreadyAdded || addingKey !== null}
+                      onPress={() => handleAdd(item)}
+                    >
+                      <Text
+                        style={[
+                          styles.addBtnText,
+                          {
+                            color: alreadyAdded
+                              ? colors.secondaryBtnText
+                              : colors.accentText,
+                          },
+                        ]}
+                      >
+                        {alreadyAdded
+                          ? t("addedAction")
+                          : isAdding
+                            ? t("addingAction")
+                            : t("addAction")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              }}
+            />
+          )}
         </View>
       </SafeAreaView>
     </Modal>
@@ -296,14 +417,12 @@ export function SearchModal({
 const styles = StyleSheet.create({
   outer: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
   },
   container: {
     flex: 1,
     width: "100%",
     maxWidth: 680,
     alignSelf: "center",
-    backgroundColor: "#F8FAFC",
   },
   header: {
     flexDirection: "row",
@@ -311,36 +430,28 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
   },
   title: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#0F172A",
   },
   closeText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1D4ED8",
   },
   searchRow: {
     flexDirection: "row",
     padding: 16,
     gap: 8,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
   },
   inputWrap: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#CBD5E1",
     borderRadius: 8,
-    backgroundColor: "#FFFFFF",
     paddingRight: 6,
   },
   input: {
@@ -348,7 +459,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: "#0F172A",
   },
   clearBtn: {
     paddingHorizontal: 6,
@@ -357,17 +467,14 @@ const styles = StyleSheet.create({
   },
   clearBtnText: {
     fontSize: 14,
-    color: "#64748B",
     fontWeight: "700",
   },
   searchBtn: {
-    backgroundColor: "#0F172A",
     paddingHorizontal: 16,
     justifyContent: "center",
     borderRadius: 8,
   },
   searchBtnText: {
-    color: "#FFFFFF",
     fontWeight: "600",
     fontSize: 14,
   },
@@ -376,12 +483,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#ECFDF5",
     borderWidth: 1,
-    borderColor: "#10B981",
   },
   successText: {
-    color: "#065F46",
     fontSize: 13,
     fontWeight: "600",
   },
@@ -390,12 +494,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#FEF2F2",
     borderWidth: 1,
-    borderColor: "#DC2626",
   },
   errorText: {
-    color: "#991B1B",
     fontSize: 13,
     fontWeight: "500",
   },
@@ -404,19 +505,15 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#FFFBEB",
     borderWidth: 1,
-    borderColor: "#F59E0B",
     gap: 2,
   },
   warningTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#92400E",
   },
   warningText: {
     fontSize: 12,
-    color: "#92400E",
   },
   center: {
     flex: 1,
@@ -425,7 +522,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   hint: {
-    color: "#475569",
     fontSize: 14,
   },
   listContent: {
@@ -434,7 +530,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: "center",
-    color: "#64748B",
     marginTop: 32,
     fontSize: 14,
   },
@@ -444,9 +539,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 12,
     borderRadius: 10,
-    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
     gap: 12,
   },
   resultInfo: {
@@ -462,57 +555,33 @@ const styles = StyleSheet.create({
   resultSymbol: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0F172A",
   },
   badge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
   },
-  stockBadge: {
-    backgroundColor: "#DBEAFE",
-  },
-  cryptoBadge: {
-    backgroundColor: "#EDE9FE",
-  },
   badgeText: {
     fontSize: 10,
     fontWeight: "700",
   },
-  stockText: {
-    color: "#1D4ED8",
-  },
-  cryptoText: {
-    color: "#6D28D9",
-  },
   market: {
     fontSize: 12,
-    color: "#64748B",
   },
   resultName: {
     fontSize: 13,
-    color: "#334155",
   },
   providerId: {
     fontSize: 11,
-    color: "#94A3B8",
   },
   addBtn: {
-    backgroundColor: "#1D4ED8",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
   },
-  addedBtn: {
-    backgroundColor: "#E2E8F0",
-  },
   addBtnText: {
-    color: "#FFFFFF",
     fontWeight: "600",
     fontSize: 13,
-  },
-  addedBtnText: {
-    color: "#475569",
   },
   disabled: {
     opacity: 0.55,

@@ -8,6 +8,8 @@ import {
   View,
 } from "react-native";
 
+import { useI18n } from "../../../../infrastructure/i18n/I18nContext";
+import { useTheme } from "../../../../infrastructure/theme/ThemeContext";
 import {
   assetKey,
   type SortMode,
@@ -36,6 +38,7 @@ interface WatchlistDetailScreenProps {
   initialName: string;
   service: WatchlistService;
   onBack: () => void;
+  onOpenSettings: () => void;
 }
 
 interface ActionBanner {
@@ -48,7 +51,11 @@ export function WatchlistDetailScreen({
   initialName,
   service,
   onBack,
+  onOpenSettings,
 }: WatchlistDetailScreenProps) {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+
   const [state, setState] = useState<WatchlistDetailScreenState>({ kind: "loading" });
   const [sortMode, setSortMode] = useState<SortMode>("saved");
   const [refreshing, setRefreshing] = useState(false);
@@ -58,6 +65,8 @@ export function WatchlistDetailScreen({
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const loadIdRef = useRef(0);
   const busyRef = useRef(false);
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const loadDetail = useCallback(
     async (options?: { silent?: boolean; keepBanner?: boolean }) => {
@@ -77,7 +86,7 @@ export function WatchlistDetailScreen({
         if (reqId !== loadIdRef.current) return;
         setState({
           kind: "error",
-          message: describeError(err, "Could not load watchlist."),
+          message: describeError(err, tRef.current("couldNotLoadWatchlist")),
         });
       } finally {
         if (reqId === loadIdRef.current) {
@@ -140,14 +149,13 @@ export function WatchlistDetailScreen({
       if (isReorderConflict(err)) {
         setActionBanner({
           tone: "conflict",
-          message:
-            "This watchlist was updated elsewhere. Reloaded the latest items — please try your reorder again.",
+          message: t("reorderConflictMessage"),
         });
         await loadDetail({ silent: true, keepBanner: true });
       } else {
         setActionBanner({
           tone: "error",
-          message: describeError(err, "Could not save the new order."),
+          message: describeError(err, t("couldNotSaveOrder")),
         });
       }
     } finally {
@@ -168,7 +176,7 @@ export function WatchlistDetailScreen({
     } catch (err) {
       setActionBanner({
         tone: "error",
-        message: describeError(err, "Could not remove asset."),
+        message: describeError(err, t("couldNotRemoveAsset")),
       });
     } finally {
       busyRef.current = false;
@@ -185,34 +193,46 @@ export function WatchlistDetailScreen({
   const canAddAssets = state.kind === "ready" || state.kind === "empty";
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: colors.screenBg }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surfaceBg,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         <Pressable
           style={({ pressed }) => [pressed && styles.pressed]}
           onPress={onBack}
           hitSlop={8}
         >
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={[styles.backText, { color: colors.accent }]}>{t("back")}</Text>
         </Pressable>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
         <View style={styles.headerActions}>
           <Pressable
             style={({ pressed }) => [
               styles.refreshBtn,
+              { backgroundColor: colors.secondaryBtnBg },
               (refreshing || busy) && styles.disabled,
               pressed && styles.pressed,
             ]}
             disabled={refreshing || busy}
             onPress={handleRefresh}
-            accessibilityLabel="Refresh prices"
+            accessibilityLabel={t("refresh")}
           >
-            <Text style={styles.refreshBtnText}>{refreshing ? "..." : "Refresh"}</Text>
+            <Text style={[styles.refreshBtnText, { color: colors.secondaryBtnText }]}>
+              {refreshing ? "..." : t("refresh")}
+            </Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [
               styles.addBtn,
+              { backgroundColor: colors.primaryBtnBg },
               !canAddAssets && styles.disabled,
               pressed && styles.pressed,
             ]}
@@ -222,17 +242,43 @@ export function WatchlistDetailScreen({
               setSearchOpen(true);
             }}
           >
-            <Text style={styles.addBtnText}>+ Add</Text>
+            <Text style={[styles.addBtnText, { color: colors.primaryBtnText }]}>
+              {t("addButton")}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.refreshBtn,
+              { backgroundColor: colors.secondaryBtnBg },
+              pressed && styles.pressed,
+            ]}
+            onPress={onOpenSettings}
+            accessibilityLabel={t("settings")}
+          >
+            <Text style={[styles.refreshBtnText, { color: colors.secondaryBtnText }]}>
+              ⚙
+            </Text>
           </Pressable>
         </View>
       </View>
 
       {state.kind === "ready" ? (
-        <View style={styles.sortBar}>
+        <View
+          style={[
+            styles.sortBar,
+            {
+              backgroundColor: colors.surfaceBg,
+              borderBottomColor: colors.border,
+            },
+          ]}
+        >
           <Pressable
             style={({ pressed }) => [
               styles.sortPill,
-              sortMode === "saved" && styles.sortPillActive,
+              {
+                backgroundColor:
+                  sortMode === "saved" ? colors.accent : colors.secondaryBtnBg,
+              },
               pressed && styles.pressed,
             ]}
             onPress={() => {
@@ -243,16 +289,24 @@ export function WatchlistDetailScreen({
             <Text
               style={[
                 styles.sortPillText,
-                sortMode === "saved" && styles.sortPillTextActive,
+                {
+                  color:
+                    sortMode === "saved" ? colors.accentText : colors.secondaryBtnText,
+                },
               ]}
             >
-              Saved Order
+              {t("savedOrder")}
             </Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [
               styles.sortPill,
-              sortMode === "daily_change_desc" && styles.sortPillActive,
+              {
+                backgroundColor:
+                  sortMode === "daily_change_desc"
+                    ? colors.accent
+                    : colors.secondaryBtnBg,
+              },
               pressed && styles.pressed,
             ]}
             onPress={() => {
@@ -263,18 +317,23 @@ export function WatchlistDetailScreen({
             <Text
               style={[
                 styles.sortPillText,
-                sortMode === "daily_change_desc" && styles.sortPillTextActive,
+                {
+                  color:
+                    sortMode === "daily_change_desc"
+                      ? colors.accentText
+                      : colors.secondaryBtnText,
+                },
               ]}
             >
-              Daily Change ↓
+              {t("dailyChangeDesc")}
             </Text>
           </Pressable>
         </View>
       ) : null}
 
       {state.kind === "ready" && sortMode === "daily_change_desc" ? (
-        <Text style={styles.sortHint}>
-          Highest daily change first (missing values at bottom). Switch to Saved Order to reorder.
+        <Text style={[styles.sortHint, { color: colors.textMuted }]}>
+          {t("sortHint")}
         </Text>
       ) : null}
 
@@ -283,16 +342,26 @@ export function WatchlistDetailScreen({
           style={[
             styles.actionBanner,
             actionBanner.tone === "conflict"
-              ? styles.conflictBanner
-              : styles.errorBanner,
+              ? {
+                  backgroundColor: colors.conflictBg,
+                  borderColor: colors.conflictBorder,
+                }
+              : {
+                  backgroundColor: colors.errorBg,
+                  borderColor: colors.errorBorder,
+                },
           ]}
         >
           <Text
-            style={
-              actionBanner.tone === "conflict"
-                ? styles.conflictText
-                : styles.errorText
-            }
+            style={[
+              styles.bannerText,
+              {
+                color:
+                  actionBanner.tone === "conflict"
+                    ? colors.conflictText
+                    : colors.errorTitle,
+              },
+            ]}
           >
             {actionBanner.message}
           </Text>
@@ -300,28 +369,32 @@ export function WatchlistDetailScreen({
       ) : null}
 
       {state.kind === "loading" ? (
-        <LoadingState label="Loading watchlist prices..." />
+        <LoadingState label={t("loadingPrices")} />
       ) : state.kind === "error" ? (
         <ErrorState
-          title="Could not load watchlist"
+          title={t("couldNotLoadWatchlistTitle")}
           message={state.message}
           onRetry={() => void loadDetail()}
         />
       ) : state.kind === "empty" ? (
         <EmptyState
-          title="This watchlist is empty"
-          subtitle="Search for stocks (like BRK.B or ETH) or crypto (like Ethereum) to add your first asset."
-          actionLabel="Search & Add Asset"
+          title={t("emptyWatchlistTitle")}
+          subtitle={t("emptyWatchlistSubtitle")}
+          actionLabel={t("searchAndAddCta")}
           onAction={() => setSearchOpen(true)}
         />
       ) : (
         <FlatList
           data={displayedItems}
-          extraData={{ sortMode, busy, confirmRemoveId }}
+          extraData={{ sortMode, busy, confirmRemoveId, locale, colors }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.accent}
+            />
           }
           ListHeaderComponent={
             state.partialBanner ? (
@@ -366,7 +439,6 @@ export function WatchlistDetailScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
   },
   header: {
     flexDirection: "row",
@@ -374,47 +446,39 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    gap: 12,
+    gap: 8,
   },
   backText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1D4ED8",
   },
   title: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
-    color: "#0F172A",
     textAlign: "center",
   },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   refreshBtn: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 7,
     borderRadius: 8,
   },
   refreshBtnText: {
-    color: "#334155",
     fontSize: 13,
     fontWeight: "600",
   },
   addBtn: {
-    backgroundColor: "#0F172A",
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
   addBtnText: {
-    color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "600",
   },
@@ -429,33 +493,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
-    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
   },
   sortPill: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: "#F1F5F9",
     alignItems: "center",
-  },
-  sortPillActive: {
-    backgroundColor: "#1D4ED8",
   },
   sortPillText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#334155",
-  },
-  sortPillTextActive: {
-    color: "#FFFFFF",
   },
   sortHint: {
     paddingHorizontal: 16,
     paddingTop: 8,
     fontSize: 12,
-    color: "#64748B",
   },
   actionBanner: {
     marginHorizontal: 16,
@@ -464,21 +517,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
   },
-  conflictBanner: {
-    backgroundColor: "#EFF6FF",
-    borderColor: "#3B82F6",
-  },
-  conflictText: {
-    color: "#1E40AF",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  errorBanner: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#DC2626",
-  },
-  errorText: {
-    color: "#991B1B",
+  bannerText: {
     fontSize: 13,
     fontWeight: "500",
   },

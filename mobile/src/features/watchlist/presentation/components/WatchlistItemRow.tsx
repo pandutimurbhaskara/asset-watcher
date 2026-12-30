@@ -1,6 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useI18n } from "../../../../infrastructure/i18n/I18nContext";
+import { useTheme } from "../../../../infrastructure/theme/ThemeContext";
 import {
   formatDailyChange,
   formatPrice,
@@ -35,6 +37,9 @@ export function WatchlistItemRow({
   onCancelRemove,
   onConfirmRemove,
 }: WatchlistItemRowProps) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+
   const formattedPrice = formatPrice(item.latestPrice);
   const formattedPrevPrice = formatPrice(item.previousPrice);
   const formattedPrevAt = formatPriceTimestamp(item.previousPriceAt);
@@ -46,66 +51,102 @@ export function WatchlistItemRow({
   const isStock = item.assetType === "stock";
   const isDegraded = item.priceStatus !== "ok";
 
-  const changeStyle =
+  const changeColor =
     formattedChange.direction === "up"
-      ? styles.changeUp
+      ? colors.changeUp
       : formattedChange.direction === "down"
-        ? styles.changeDown
-        : styles.changeNeutral;
+        ? colors.changeDown
+        : colors.changeNeutral;
 
   return (
-    <View style={[styles.card, isDegraded && styles.cardDegraded]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: isDegraded ? colors.warningCardBg : colors.surfaceBg,
+          borderColor: isDegraded ? colors.warningBorder : colors.border,
+        },
+      ]}
+    >
       <View style={styles.topRow}>
         <View style={styles.identityCol}>
           <View style={styles.symbolLine}>
-            <Text style={styles.symbol}>{item.symbol}</Text>
-            <View style={[styles.typeBadge, isStock ? styles.stockBadge : styles.cryptoBadge]}>
-              <Text style={[styles.typeBadgeText, isStock ? styles.stockText : styles.cryptoText]}>
-                {isStock ? "STOCK" : "CRYPTO"}
+            <Text style={[styles.symbol, { color: colors.textPrimary }]}>
+              {item.symbol}
+            </Text>
+            <View
+              style={[
+                styles.typeBadge,
+                {
+                  backgroundColor: isStock
+                    ? colors.stockBadgeBg
+                    : colors.cryptoBadgeBg,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.typeBadgeText,
+                  {
+                    color: isStock
+                      ? colors.stockBadgeText
+                      : colors.cryptoBadgeText,
+                  },
+                ]}
+              >
+                {isStock ? t("stockBadge") : t("cryptoBadge")}
               </Text>
             </View>
             {item.exchangeOrMarket ? (
-              <Text style={styles.marketText} numberOfLines={1}>
+              <Text
+                style={[styles.marketText, { color: colors.textMuted }]}
+                numberOfLines={1}
+              >
                 {item.exchangeOrMarket}
               </Text>
             ) : null}
           </View>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={[styles.name, { color: colors.textSecondary }]} numberOfLines={1}>
             {item.name}
           </Text>
         </View>
 
         <View style={styles.priceCol}>
-          <Text style={styles.price} numberOfLines={1}>
+          <Text style={[styles.price, { color: colors.textPrimary }]} numberOfLines={1}>
             {formattedPrice}
           </Text>
-          <Text style={[styles.change, changeStyle]}>{formattedChange.text}</Text>
+          <Text style={[styles.change, { color: changeColor }]}>
+            {formattedChange.text}
+          </Text>
         </View>
       </View>
 
       <View style={styles.datesRow}>
-        <Text style={styles.dateText}>
-          Latest: {formatPriceTimestamp(item.latestPriceAt)}
+        <Text style={[styles.dateText, { color: colors.textMuted }]}>
+          {t("latestLabel")}: {formatPriceTimestamp(item.latestPriceAt)}
         </Text>
-        <Text style={styles.dateText}>
-          Prev: {prevSummary}
+        <Text style={[styles.dateText, { color: colors.textMuted }]}>
+          {t("prevLabel")}: {prevSummary}
         </Text>
       </View>
 
       {isDegraded ? (
-        <View style={styles.warningBox}>
-          <Text style={styles.warningText}>
-            {item.priceStatus === "partial" ? "Partial: " : "Unavailable: "}
-            {item.errorReason ?? "Price data missing"}
+        <View style={[styles.warningBox, { backgroundColor: colors.warningInlineBg }]}>
+          <Text style={[styles.warningText, { color: colors.warningText }]}>
+            {item.priceStatus === "partial"
+              ? `${t("partialPrefix")}: `
+              : `${t("unavailablePrefix")}: `}
+            {item.errorReason ?? t("priceDataMissing")}
           </Text>
         </View>
       ) : null}
 
-      <View style={styles.actionsRow}>
+      <View style={[styles.actionsRow, { borderTopColor: colors.divider }]}>
         <View style={styles.reorderGroup}>
           <Pressable
             style={({ pressed }) => [
               styles.smallBtn,
+              { backgroundColor: colors.secondaryBtnBg },
               (!canReorder || isFirst || isBusy) && styles.smallBtnDisabled,
               pressed && styles.pressed,
             ]}
@@ -113,11 +154,14 @@ export function WatchlistItemRow({
             onPress={onMoveUp}
             accessibilityLabel={`Move ${item.symbol} up`}
           >
-            <Text style={styles.smallBtnText}>↑ Up</Text>
+            <Text style={[styles.smallBtnText, { color: colors.secondaryBtnText }]}>
+              {t("up")}
+            </Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [
               styles.smallBtn,
+              { backgroundColor: colors.secondaryBtnBg },
               (!canReorder || isLast || isBusy) && styles.smallBtnDisabled,
               pressed && styles.pressed,
             ]}
@@ -125,7 +169,9 @@ export function WatchlistItemRow({
             onPress={onMoveDown}
             accessibilityLabel={`Move ${item.symbol} down`}
           >
-            <Text style={styles.smallBtnText}>↓ Down</Text>
+            <Text style={[styles.smallBtnText, { color: colors.secondaryBtnText }]}>
+              {t("down")}
+            </Text>
           </Pressable>
         </View>
 
@@ -134,6 +180,7 @@ export function WatchlistItemRow({
             <Pressable
               style={({ pressed }) => [
                 styles.smallBtn,
+                { backgroundColor: colors.secondaryBtnBg },
                 isBusy && styles.smallBtnDisabled,
                 pressed && styles.pressed,
               ]}
@@ -141,11 +188,14 @@ export function WatchlistItemRow({
               onPress={onCancelRemove}
               accessibilityLabel={`Cancel removing ${item.symbol}`}
             >
-              <Text style={styles.smallBtnText}>Cancel</Text>
+              <Text style={[styles.smallBtnText, { color: colors.secondaryBtnText }]}>
+                {t("cancel")}
+              </Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [
                 styles.confirmRemoveBtn,
+                { backgroundColor: colors.errorBtnBg },
                 isBusy && styles.smallBtnDisabled,
                 pressed && styles.pressed,
               ]}
@@ -153,13 +203,16 @@ export function WatchlistItemRow({
               onPress={onConfirmRemove}
               accessibilityLabel={`Confirm removing ${item.symbol}`}
             >
-              <Text style={styles.confirmRemoveBtnText}>Confirm</Text>
+              <Text style={[styles.confirmRemoveBtnText, { color: colors.errorBtnText }]}>
+                {t("confirm")}
+              </Text>
             </Pressable>
           </View>
         ) : (
           <Pressable
             style={({ pressed }) => [
               styles.removeBtn,
+              { backgroundColor: colors.dangerSoftBg },
               isBusy && styles.smallBtnDisabled,
               pressed && styles.pressed,
             ]}
@@ -167,7 +220,9 @@ export function WatchlistItemRow({
             onPress={onRequestRemove}
             accessibilityLabel={`Remove ${item.symbol}`}
           >
-            <Text style={styles.removeBtnText}>Remove</Text>
+            <Text style={[styles.removeBtnText, { color: colors.dangerSoftText }]}>
+              {t("remove")}
+            </Text>
           </Pressable>
         )}
       </View>
@@ -181,14 +236,8 @@ const styles = StyleSheet.create({
     marginVertical: 6,
     padding: 14,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
     gap: 8,
-  },
-  cardDegraded: {
-    borderColor: "#F59E0B",
-    backgroundColor: "#FFFDF7",
   },
   topRow: {
     flexDirection: "row",
@@ -209,37 +258,22 @@ const styles = StyleSheet.create({
   symbol: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#0F172A",
   },
   typeBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
   },
-  stockBadge: {
-    backgroundColor: "#DBEAFE",
-  },
-  cryptoBadge: {
-    backgroundColor: "#EDE9FE",
-  },
   typeBadgeText: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.4,
   },
-  stockText: {
-    color: "#1D4ED8",
-  },
-  cryptoText: {
-    color: "#6D28D9",
-  },
   marketText: {
     fontSize: 12,
-    color: "#64748B",
   },
   name: {
     fontSize: 13,
-    color: "#475569",
   },
   priceCol: {
     alignItems: "flex-end",
@@ -248,20 +282,10 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0F172A",
   },
   change: {
     fontSize: 13,
     fontWeight: "700",
-  },
-  changeUp: {
-    color: "#15803D",
-  },
-  changeDown: {
-    color: "#B91C1C",
-  },
-  changeNeutral: {
-    color: "#64748B",
   },
   datesRow: {
     flexDirection: "row",
@@ -271,17 +295,14 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 11,
-    color: "#64748B",
   },
   warningBox: {
-    backgroundColor: "#FEF3C7",
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
   warningText: {
     fontSize: 12,
-    color: "#92400E",
     fontWeight: "500",
   },
   actionsRow: {
@@ -290,7 +311,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
   },
   reorderGroup: {
     flexDirection: "row",
@@ -300,7 +320,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
-    backgroundColor: "#F1F5F9",
   },
   smallBtnDisabled: {
     opacity: 0.4,
@@ -308,18 +327,15 @@ const styles = StyleSheet.create({
   smallBtnText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#334155",
   },
   removeBtn: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
-    backgroundColor: "#FEE2E2",
   },
   removeBtnText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#B91C1C",
   },
   confirmGroup: {
     flexDirection: "row",
@@ -330,12 +346,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
-    backgroundColor: "#DC2626",
   },
   confirmRemoveBtnText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#FFFFFF",
   },
   pressed: {
     opacity: 0.72,

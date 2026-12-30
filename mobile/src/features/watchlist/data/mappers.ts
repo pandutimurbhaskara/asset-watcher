@@ -79,15 +79,16 @@ function buildPartialBanner(
           .slice(0, 3);
 
   const affectedCount = degradedItems.length;
-  const title =
-    affectedCount === items.length && items.length > 0
-      ? "Live prices unavailable"
-      : "Partial market data";
+  const allUnavailable = affectedCount === items.length && items.length > 0;
+  const title = allUnavailable
+    ? "Live prices unavailable"
+    : "Partial market data";
 
   return {
     title,
     details,
     affectedCount,
+    allUnavailable,
   };
 }
 
