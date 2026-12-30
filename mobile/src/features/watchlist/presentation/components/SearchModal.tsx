@@ -123,10 +123,15 @@ export function SearchModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.outer}>
+        <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>Search & Add Asset</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
+          <Pressable
+            style={({ pressed }) => [pressed && styles.pressed]}
+            onPress={onClose}
+            hitSlop={8}
+          >
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
         </View>
@@ -144,7 +149,11 @@ export function SearchModal({
             onSubmitEditing={handleSearch}
           />
           <Pressable
-            style={[styles.searchBtn, searching && styles.disabled]}
+            style={({ pressed }) => [
+              styles.searchBtn,
+              searching && styles.disabled,
+              pressed && styles.pressed,
+            ]}
             disabled={searching}
             onPress={handleSearch}
           >
@@ -225,10 +234,11 @@ export function SearchModal({
                   </View>
 
                   <Pressable
-                    style={[
+                    style={({ pressed }) => [
                       styles.addBtn,
                       alreadyAdded && styles.addedBtn,
                       (alreadyAdded || isAdding || addingKey !== null) && styles.disabled,
+                      pressed && styles.pressed,
                     ]}
                     disabled={alreadyAdded || addingKey !== null}
                     onPress={() => handleAdd(item)}
@@ -242,14 +252,22 @@ export function SearchModal({
             }}
           />
         )}
+        </View>
       </SafeAreaView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    flex: 1,
+    backgroundColor: "#F1F5F9",
+  },
   container: {
     flex: 1,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
     backgroundColor: "#F8FAFC",
   },
   header: {
@@ -433,5 +451,8 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.55,
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

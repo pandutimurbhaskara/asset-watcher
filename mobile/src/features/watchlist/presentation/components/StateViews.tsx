@@ -35,7 +35,10 @@ export function EmptyState({
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptySubtitle}>{subtitle}</Text>
       {actionLabel && onAction ? (
-        <Pressable style={styles.primaryButton} onPress={onAction}>
+        <Pressable
+          style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+          onPress={onAction}
+        >
           <Text style={styles.primaryButtonText}>{actionLabel}</Text>
         </Pressable>
       ) : null}
@@ -57,7 +60,10 @@ export function ErrorState({
       <Text style={styles.errorBadge}>ERROR</Text>
       <Text style={styles.errorTitle}>{title}</Text>
       <Text style={styles.errorMessage}>{message}</Text>
-      <Pressable style={styles.errorButton} onPress={onRetry}>
+      <Pressable
+        style={({ pressed }) => [styles.errorButton, pressed && styles.pressed]}
+        onPress={onRetry}
+      >
         <Text style={styles.errorButtonText}>Retry</Text>
       </Pressable>
     </View>
@@ -229,5 +235,8 @@ const styles = StyleSheet.create({
   partialDetail: {
     fontSize: 13,
     color: "#92400E",
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

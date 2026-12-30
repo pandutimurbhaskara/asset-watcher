@@ -32,6 +32,7 @@ export function WatchlistListScreen({
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const loadIdRef = useRef(0);
   const creatingRef = useRef(false);
@@ -90,6 +91,7 @@ export function WatchlistListScreen({
 
   async function handleDelete(watchlistId: number) {
     setDeletingId(watchlistId);
+    setConfirmDeleteId(null);
     setActionError(null);
     try {
       await service.deleteWatchlist(watchlistId);
@@ -109,8 +111,22 @@ export function WatchlistListScreen({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>NanoStreet Watchlists</Text>
-        <Text style={styles.subtitle}>Stocks & Crypto</Text>
+        <View>
+          <Text style={styles.title}>NanoStreet Watchlists</Text>
+          <Text style={styles.subtitle}>Stocks & Crypto</Text>
+        </View>
+        <Pressable
+          style={({ pressed }) => [
+            styles.refreshBtn,
+            refreshing && styles.disabled,
+            pressed && styles.pressed,
+          ]}
+          disabled={refreshing}
+          onPress={handleRefresh}
+          accessibilityLabel="Refresh watchlists"
+        >
+          <Text style={styles.refreshBtnText}>{refreshing ? "Refreshing..." : "Refresh"}</Text>
+        </Pressable>
       </View>
 
       <View style={styles.createRow}>
@@ -125,7 +141,11 @@ export function WatchlistListScreen({
           onSubmitEditing={handleCreate}
         />
         <Pressable
-          style={[styles.createBtn, creating && styles.disabled]}
+          style={({ pressed }) => [
+            styles.createBtn,
+            creating && styles.disabled,
+            pressed && styles.pressed,
+          ]}
           disabled={creating}
           onPress={handleCreate}
         >
@@ -162,11 +182,15 @@ export function WatchlistListScreen({
           }
           renderItem={({ item }) => {
             const isDeleting = deletingId === item.id;
+            const isConfirming = confirmDeleteId === item.id;
             return (
               <View style={styles.card}>
                 <Pressable
-                  style={styles.cardMain}
-                  onPress={() => onOpenWatchlist(item)}
+                  style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
+                  onPress={() => {
+                    setConfirmDeleteId(null);
+                    onOpenWatchlist(item);
+                  }}
                   disabled={isDeleting}
                 >
                   <Text style={styles.cardTitle}>{item.name}</Text>
@@ -174,16 +198,45 @@ export function WatchlistListScreen({
                     {item.itemCount} {item.itemCount === 1 ? "asset" : "assets"}
                   </Text>
                 </Pressable>
-                <Pressable
-                  style={[styles.deleteBtn, isDeleting && styles.disabled]}
-                  disabled={deletingId !== null}
-                  onPress={() => void handleDelete(item.id)}
-                  hitSlop={6}
-                >
-                  <Text style={styles.deleteBtnText}>
-                    {isDeleting ? "Deleting..." : "Delete"}
-                  </Text>
-                </Pressable>
+                {isConfirming ? (
+                  <View style={styles.confirmGroup}>
+                    <Pressable
+                      style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+                      onPress={() => setConfirmDeleteId(null)}
+                      disabled={deletingId !== null}
+                      hitSlop={6}
+                    >
+                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.confirmDeleteBtn,
+                        isDeleting && styles.disabled,
+                        pressed && styles.pressed,
+                      ]}
+                      disabled={deletingId !== null}
+                      onPress={() => void handleDelete(item.id)}
+                      hitSlop={6}
+                    >
+                      <Text style={styles.confirmDeleteBtnText}>Confirm</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.deleteBtn,
+                      isDeleting && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                    disabled={deletingId !== null}
+                    onPress={() => setConfirmDeleteId(item.id)}
+                    hitSlop={6}
+                  >
+                    <Text style={styles.deleteBtnText}>
+                      {isDeleting ? "Deleting..." : "Delete"}
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             );
           }}
@@ -199,12 +252,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
   },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 12,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",
+    gap: 12,
+  },
+  refreshBtn: {
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  refreshBtnText: {
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "600",
   },
   title: {
     fontSize: 22,
@@ -299,7 +367,37 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
   },
+  confirmGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  cancelBtn: {
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  cancelBtnText: {
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  confirmDeleteBtn: {
+    backgroundColor: "#DC2626",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  confirmDeleteBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
+  },
   disabled: {
     opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

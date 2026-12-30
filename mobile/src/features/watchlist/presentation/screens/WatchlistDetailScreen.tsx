@@ -178,21 +178,46 @@ export function WatchlistDetailScreen({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={8}>
+        <Pressable
+          style={({ pressed }) => [pressed && styles.pressed]}
+          onPress={onBack}
+          hitSlop={8}
+        >
           <Text style={styles.backText}>← Back</Text>
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        <Pressable style={styles.addBtn} onPress={() => setSearchOpen(true)}>
-          <Text style={styles.addBtnText}>+ Add</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.refreshBtn,
+              (refreshing || busy) && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+            disabled={refreshing || busy}
+            onPress={handleRefresh}
+            accessibilityLabel="Refresh prices"
+          >
+            <Text style={styles.refreshBtnText}>{refreshing ? "..." : "Refresh"}</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
+            onPress={() => setSearchOpen(true)}
+          >
+            <Text style={styles.addBtnText}>+ Add</Text>
+          </Pressable>
+        </View>
       </View>
 
       {state.kind === "ready" ? (
         <View style={styles.sortBar}>
           <Pressable
-            style={[styles.sortPill, sortMode === "saved" && styles.sortPillActive]}
+            style={({ pressed }) => [
+              styles.sortPill,
+              sortMode === "saved" && styles.sortPillActive,
+              pressed && styles.pressed,
+            ]}
             onPress={() => setSortMode("saved")}
           >
             <Text
@@ -205,9 +230,10 @@ export function WatchlistDetailScreen({
             </Text>
           </Pressable>
           <Pressable
-            style={[
+            style={({ pressed }) => [
               styles.sortPill,
               sortMode === "daily_change_desc" && styles.sortPillActive,
+              pressed && styles.pressed,
             ]}
             onPress={() => setSortMode("daily_change_desc")}
           >
@@ -339,6 +365,22 @@ const styles = StyleSheet.create({
     color: "#0F172A",
     textAlign: "center",
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  refreshBtn: {
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  refreshBtnText: {
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "600",
+  },
   addBtn: {
     backgroundColor: "#0F172A",
     paddingHorizontal: 12,
@@ -349,6 +391,12 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "600",
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.72,
   },
   sortBar: {
     flexDirection: "row",

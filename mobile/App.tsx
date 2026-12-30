@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useState } from "react";
-import { BackHandler, Platform, StyleSheet } from "react-native";
+import { BackHandler, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import type { WatchlistSummary } from "./src/features/watchlist/business/models";
@@ -36,19 +36,21 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <StatusBar style="dark" />
-        {selectedWatchlist ? (
-          <WatchlistDetailScreen
-            watchlistId={selectedWatchlist.id}
-            initialName={selectedWatchlist.name}
-            service={service}
-            onBack={() => setSelectedWatchlist(null)}
-          />
-        ) : (
-          <WatchlistListScreen
-            service={service}
-            onOpenWatchlist={(wl) => setSelectedWatchlist(wl)}
-          />
-        )}
+        <View style={styles.shell}>
+          {selectedWatchlist ? (
+            <WatchlistDetailScreen
+              watchlistId={selectedWatchlist.id}
+              initialName={selectedWatchlist.name}
+              service={service}
+              onBack={() => setSelectedWatchlist(null)}
+            />
+          ) : (
+            <WatchlistListScreen
+              service={service}
+              onOpenWatchlist={(wl) => setSelectedWatchlist(wl)}
+            />
+          )}
+        </View>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -57,6 +59,13 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F1F5F9",
+  },
+  shell: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    backgroundColor: "#F8FAFC",
   },
 });

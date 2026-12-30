@@ -30,6 +30,12 @@ export function WatchlistItemRow({
   onRemove,
 }: WatchlistItemRowProps) {
   const formattedPrice = formatPrice(item.latestPrice);
+  const formattedPrevPrice = formatPrice(item.previousPrice);
+  const formattedPrevAt = formatPriceTimestamp(item.previousPriceAt);
+  const prevSummary =
+    item.previousPrice === null && item.previousPriceAt === null
+      ? "—"
+      : `${formattedPrevPrice} (${formattedPrevAt})`;
   const formattedChange = formatDailyChange(item.dailyChangePercent);
   const isStock = item.assetType === "stock";
   const isDegraded = item.priceStatus !== "ok";
@@ -76,7 +82,7 @@ export function WatchlistItemRow({
           Latest: {formatPriceTimestamp(item.latestPriceAt)}
         </Text>
         <Text style={styles.dateText}>
-          Prev: {formatPriceTimestamp(item.previousPriceAt)}
+          Prev: {prevSummary}
         </Text>
       </View>
 
@@ -92,9 +98,10 @@ export function WatchlistItemRow({
       <View style={styles.actionsRow}>
         <View style={styles.reorderGroup}>
           <Pressable
-            style={[
+            style={({ pressed }) => [
               styles.smallBtn,
               (!canReorder || isFirst || isBusy) && styles.smallBtnDisabled,
+              pressed && styles.pressed,
             ]}
             disabled={!canReorder || isFirst || isBusy}
             onPress={onMoveUp}
@@ -103,9 +110,10 @@ export function WatchlistItemRow({
             <Text style={styles.smallBtnText}>↑ Up</Text>
           </Pressable>
           <Pressable
-            style={[
+            style={({ pressed }) => [
               styles.smallBtn,
               (!canReorder || isLast || isBusy) && styles.smallBtnDisabled,
+              pressed && styles.pressed,
             ]}
             disabled={!canReorder || isLast || isBusy}
             onPress={onMoveDown}
@@ -116,7 +124,11 @@ export function WatchlistItemRow({
         </View>
 
         <Pressable
-          style={[styles.removeBtn, isBusy && styles.smallBtnDisabled]}
+          style={({ pressed }) => [
+            styles.removeBtn,
+            isBusy && styles.smallBtnDisabled,
+            pressed && styles.pressed,
+          ]}
           disabled={isBusy}
           onPress={onRemove}
           accessibilityLabel={`Remove ${item.symbol}`}
@@ -273,5 +285,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#B91C1C",
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });
