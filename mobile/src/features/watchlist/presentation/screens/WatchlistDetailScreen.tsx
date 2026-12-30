@@ -90,6 +90,9 @@ export function WatchlistDetailScreen({
 
   useEffect(() => {
     void loadDetail();
+    return () => {
+      loadIdRef.current += 1;
+    };
   }, [loadDetail]);
 
   const savedItems = state.kind === "ready" ? state.items : [];
@@ -179,6 +182,8 @@ export function WatchlistDetailScreen({
     void loadDetail({ silent: true });
   }
 
+  const canAddAssets = state.kind === "ready" || state.kind === "empty";
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -206,8 +211,16 @@ export function WatchlistDetailScreen({
             <Text style={styles.refreshBtnText}>{refreshing ? "..." : "Refresh"}</Text>
           </Pressable>
           <Pressable
-            style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
-            onPress={() => setSearchOpen(true)}
+            style={({ pressed }) => [
+              styles.addBtn,
+              !canAddAssets && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+            disabled={!canAddAssets}
+            onPress={() => {
+              setConfirmRemoveId(null);
+              setSearchOpen(true);
+            }}
           >
             <Text style={styles.addBtnText}>+ Add</Text>
           </Pressable>
@@ -222,7 +235,10 @@ export function WatchlistDetailScreen({
               sortMode === "saved" && styles.sortPillActive,
               pressed && styles.pressed,
             ]}
-            onPress={() => setSortMode("saved")}
+            onPress={() => {
+              setConfirmRemoveId(null);
+              setSortMode("saved");
+            }}
           >
             <Text
               style={[
@@ -239,7 +255,10 @@ export function WatchlistDetailScreen({
               sortMode === "daily_change_desc" && styles.sortPillActive,
               pressed && styles.pressed,
             ]}
-            onPress={() => setSortMode("daily_change_desc")}
+            onPress={() => {
+              setConfirmRemoveId(null);
+              setSortMode("daily_change_desc");
+            }}
           >
             <Text
               style={[

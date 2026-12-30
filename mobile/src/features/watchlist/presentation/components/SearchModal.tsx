@@ -76,6 +76,7 @@ export function SearchModal({
     const reqId = ++requestIdRef.current;
     setSearching(true);
     setErrorMsg(null);
+    setLastAddedMessage(null);
     try {
       const dto = await service.searchAssets(trimmed);
       if (reqId !== requestIdRef.current) return;
@@ -149,17 +150,32 @@ export function SearchModal({
         </View>
 
         <View style={styles.searchRow}>
-          <TextInput
-            style={styles.input}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Try BRK.B, ETH, AAPL, bitcoin..."
-            placeholderTextColor="#94A3B8"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
-          />
+          <View style={styles.inputWrap}>
+            <TextInput
+              style={styles.input}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Try BRK.B, ETH, AAPL, bitcoin..."
+              placeholderTextColor="#94A3B8"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              returnKeyType="search"
+              onSubmitEditing={handleSearch}
+            />
+            {query.length > 0 ? (
+              <Pressable
+                style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
+                onPress={() => {
+                  setQuery("");
+                  setErrorMsg(null);
+                }}
+                hitSlop={6}
+                accessibilityLabel="Clear search query"
+              >
+                <Text style={styles.clearBtnText}>✕</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Pressable
             style={({ pressed }) => [
               styles.searchBtn,
@@ -317,16 +333,32 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",
   },
-  input: {
+  inputWrap: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: "#CBD5E1",
     borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    paddingRight: 6,
+  },
+  input: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
     color: "#0F172A",
-    backgroundColor: "#FFFFFF",
+  },
+  clearBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  clearBtnText: {
+    fontSize: 14,
+    color: "#64748B",
+    fontWeight: "700",
   },
   searchBtn: {
     backgroundColor: "#0F172A",

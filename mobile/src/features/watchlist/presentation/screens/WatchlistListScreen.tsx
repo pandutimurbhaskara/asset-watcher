@@ -36,10 +36,12 @@ export function WatchlistListScreen({
   const [actionError, setActionError] = useState<string | null>(null);
   const loadIdRef = useRef(0);
   const creatingRef = useRef(false);
+  const deletingRef = useRef(false);
 
   const loadWatchlists = useCallback(
     async (options?: { silent?: boolean }) => {
       const reqId = ++loadIdRef.current;
+      setConfirmDeleteId(null);
       if (!options?.silent) {
         setState({ kind: "loading" });
       }
@@ -65,6 +67,9 @@ export function WatchlistListScreen({
 
   useEffect(() => {
     void loadWatchlists();
+    return () => {
+      loadIdRef.current += 1;
+    };
   }, [loadWatchlists]);
 
   async function handleCreate() {
@@ -90,6 +95,8 @@ export function WatchlistListScreen({
   }
 
   async function handleDelete(watchlistId: number) {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
     setDeletingId(watchlistId);
     setConfirmDeleteId(null);
     setActionError(null);
@@ -99,6 +106,7 @@ export function WatchlistListScreen({
     } catch (err) {
       setActionError(describeError(err, "Could not delete watchlist."));
     } finally {
+      deletingRef.current = false;
       setDeletingId(null);
     }
   }
