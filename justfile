@@ -68,3 +68,31 @@ db-reset:
 # Full backend pre-commit verification: offline tests + OpenAPI sync + git status
 verify-backend: backend-test openapi-check
     git status -s
+
+# Install mobile dependencies
+mobile-setup:
+    cd mobile && npm install
+
+# Start Expo dev server (set EXPO_PUBLIC_API_BASE_URL for a physical phone)
+mobile-dev:
+    cd mobile && npm start
+
+# Run offline mobile unit tests
+mobile-test *args:
+    cd mobile && npm test -- {{args}}
+
+# Type-check mobile TypeScript
+mobile-typecheck:
+    cd mobile && npx tsc --noEmit
+
+# Export backend/openapi.json and regenerate mobile TypeScript API types
+api-sync: openapi
+    cd mobile && npm run generate:api
+
+# Verify OpenAPI schema and generated mobile types are in sync with zero drift
+api-check: api-sync
+    git diff --exit-code backend/openapi.json mobile/src/data/api/generated/
+
+# Full-stack verification: backend tests, OpenAPI + mobile typegen sync, mobile typecheck & tests
+verify-all: backend-test api-check mobile-typecheck mobile-test
+    git status -s
