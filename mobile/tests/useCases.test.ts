@@ -9,7 +9,7 @@ import {
 } from "../src/features/watchlist/business/useCases";
 import { ApiError } from "../src/infrastructure/http/client";
 
-function makeItem(id: number, position: number): WatchlistItem {
+function makeItem(id: string, position: number): WatchlistItem {
   return {
     id,
     assetType: "stock",
@@ -31,7 +31,10 @@ function makeItem(id: number, position: number): WatchlistItem {
 
 describe("moveItem & buildReorderPayload", () => {
   it("moves items cleanly without mutating the original array and handles bounds", () => {
-    const items = [makeItem(10, 0), makeItem(20, 1), makeItem(30, 2)];
+    const idA = "01941a2b-0010-7000-8000-000000000010";
+    const idB = "01941a2b-0020-7000-8000-000000000020";
+    const idC = "01941a2b-0030-7000-8000-000000000030";
+    const items = [makeItem(idA, 0), makeItem(idB, 1), makeItem(idC, 2)];
 
     expect(moveItem(items, 0, "up")).toBeNull();
     expect(moveItem(items, 2, "down")).toBeNull();
@@ -40,28 +43,28 @@ describe("moveItem & buildReorderPayload", () => {
     const movedUp = moveItem(items, 1, "up");
     expect(movedUp).not.toBeNull();
     expect(movedUp?.map((i) => [i.id, i.position])).toEqual([
-      [20, 0],
-      [10, 1],
-      [30, 2],
+      [idB, 0],
+      [idA, 1],
+      [idC, 2],
     ]);
 
     const movedDown = moveItem(items, 1, "down");
     expect(movedDown?.map((i) => [i.id, i.position])).toEqual([
-      [10, 0],
-      [30, 1],
-      [20, 2],
+      [idA, 0],
+      [idC, 1],
+      [idB, 2],
     ]);
 
     // Original unchanged
     expect(items.map((i) => [i.id, i.position])).toEqual([
-      [10, 0],
-      [20, 1],
-      [30, 2],
+      [idA, 0],
+      [idB, 1],
+      [idC, 2],
     ]);
 
     expect(buildReorderPayload(4, movedUp!)).toEqual({
       expected_version: 4,
-      item_ids: [20, 10, 30],
+      item_ids: [idB, idA, idC],
     });
   });
 });

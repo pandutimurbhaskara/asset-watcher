@@ -6,7 +6,7 @@ Every saved asset is uniquely identified by `(asset_type, provider_id)`:
 - **Stocks:** `asset_type = "stock"`, canonical Yahoo symbol as `provider_id` (e.g. `("stock", "ETH")` for the Grayscale Ethereum Mini Trust ETF, `("stock", "BRK-B")` for Berkshire Hathaway Class B).
 - **Crypto:** `asset_type = "crypto"`, lowercase CoinGecko coin ID as `provider_id` (e.g. `("crypto", "ethereum")`).
 
-Ticker symbols alone collide across asset classes (`ETH` the ETF vs `ETH` the coin) and even within crypto (multiple coins share tickers). Using `(asset_type, provider_id)` enforced by SQLite `UNIQUE (watchlist_id, asset_type, provider_id)` eliminates collisions while rejecting duplicates cleanly with `409 Conflict`. For `BRK.B`, we normalize only US share-class tickers (`^[A-Z]{1,5}\.[AB]$`) to `-` for Yahoo requests (`BRK-B`) and display `BRK.B` to users, leaving non-US exchange suffixes (`.L`, `.TO`, `.DE`, `.BK`) untouched.
+Ticker symbols alone collide across asset classes (`ETH` the ETF vs `ETH` the coin) and even within crypto (multiple coins share tickers). Using `(asset_type, provider_id)` enforced by SQLite `UNIQUE (watchlist_id, asset_type, provider_id)` eliminates collisions while rejecting duplicates cleanly with `409 Conflict`. Row surrogate IDs use monotonic RFC 9562 UUIDv7 strings (`TEXT PRIMARY KEY`) so external IDs are non-enumerable, never reused after deletion, and remain chronologically sortable. For `BRK.B`, we normalize only US share-class tickers (`^[A-Z]{1,5}\.[AB]$`) to `-` for Yahoo requests (`BRK-B`) and display `BRK.B` to users, leaving non-US exchange suffixes (`.L`, `.TO`, `.DE`, `.BK`) untouched.
 
 ## 2. Daily Change Definition & Where It Can Mislead
 

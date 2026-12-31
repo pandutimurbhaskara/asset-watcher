@@ -161,16 +161,16 @@ export interface components {
             /** Expected Version */
             expected_version: number;
             /** Item Ids */
-            item_ids: number[];
+            item_ids: string[];
         };
         /** ReorderResponse */
         ReorderResponse: {
             /** Watchlist Id */
-            watchlist_id: number;
+            watchlist_id: string;
             /** Version */
             version: number;
             /** Item Ids */
-            item_ids: number[];
+            item_ids: string[];
         };
         /** SearchResponse */
         SearchResponse: {
@@ -213,7 +213,7 @@ export interface components {
         /** WatchlistDetail */
         WatchlistDetail: {
             /** Id */
-            id: number;
+            id: string;
             /** Name */
             name: string;
             /** Version */
@@ -227,9 +227,9 @@ export interface components {
         /** WatchlistItemAdded */
         WatchlistItemAdded: {
             /** Id */
-            id: number;
+            id: string;
             /** Watchlist Id */
-            watchlist_id: number;
+            watchlist_id: string;
             /** Watchlist Version */
             watchlist_version: number;
             asset_type: components["schemas"]["AssetType"];
@@ -261,7 +261,7 @@ export interface components {
         /** WatchlistItemDetail */
         WatchlistItemDetail: {
             /** Id */
-            id: number;
+            id: string;
             asset_type: components["schemas"]["AssetType"];
             /** Provider Id */
             provider_id: string;
@@ -292,7 +292,7 @@ export interface components {
         /** WatchlistSummary */
         WatchlistSummary: {
             /** Id */
-            id: number;
+            id: string;
             /** Name */
             name: string;
             /** Version */
@@ -423,7 +423,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                watchlist_id: number;
+                watchlist_id: string;
             };
             cookie?: never;
         };
@@ -454,7 +454,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                watchlist_id: number;
+                watchlist_id: string;
             };
             cookie?: never;
         };
@@ -483,7 +483,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                watchlist_id: number;
+                watchlist_id: string;
             };
             cookie?: never;
         };
@@ -518,8 +518,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                watchlist_id: number;
-                item_id: number;
+                watchlist_id: string;
+                item_id: string;
             };
             cookie?: never;
         };
@@ -548,7 +548,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                watchlist_id: number;
+                watchlist_id: string;
             };
             cookie?: never;
         };

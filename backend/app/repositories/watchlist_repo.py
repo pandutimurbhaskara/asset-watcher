@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import sqlite3
 
-from app.repositories.db import get_connection, write_transaction
+from app.repositories.db import generate_uuid7, get_connection, write_transaction
 
 
 class WatchlistNotFoundError(Exception):
@@ -29,7 +29,7 @@ class InvalidReorderPayloadError(Exception):
 
 @dataclass(frozen=True)
 class WatchlistRecord:
-    id: int
+    id: str
     name: str
     version: int
     item_count: int
@@ -38,8 +38,8 @@ class WatchlistRecord:
 
 @dataclass(frozen=True)
 class WatchlistItemRecord:
-    id: int
-    watchlist_id: int
+    id: str
+    watchlist_id: str
     asset_type: str
     provider_id: str
     symbol: str
@@ -73,13 +73,13 @@ class WatchlistRepository:
         self._db_path = db_path
 
     def create_watchlist(self, name: str) -> WatchlistRecord:
+        watchlist_id = generate_uuid7()
         now = _utc_now_iso()
         with write_transaction(self._db_path) as conn:
-            cursor = conn.execute(
-                "INSERT INTO watchlists (name, version, created_at) VALUES (?, 1, ?)",
-                (name, now),
+            conn.execute(
+                "INSERT INTO watchlists (id, name, version, created_at) VALUES (?, ?, 1, ?)",
+                (watchlist_id, name, now),
             )
-            watchlist_id = int(cursor.lastrowid)
         return WatchlistRecord(
             id=watchlist_id,
             name=name,
@@ -113,7 +113,7 @@ class WatchlistRepository:
             for row in rows
         ]
 
-    def get_watchlist(self, watchlist_id: int) -> WatchlistRecord:
+    def get_watchlist(self, watchlist_id: str) -> WatchlistRecord:
         conn = get_connection(self._db_path)
         try:
             row = conn.execute(
@@ -138,13 +138,13 @@ class WatchlistRepository:
             created_at=row["created_at"],
         )
 
-    def delete_watchlist(self, watchlist_id: int) -> None:
+    def delete_watchlist(self, watchlist_id: str) -> None:
         with write_transaction(self._db_path) as conn:
             cursor = conn.execute("DELETE FROM watchlists WHERE id = ?", (watchlist_id,))
             if cursor.rowcount == 0:
                 raise WatchlistNotFoundError(f"Watchlist {watchlist_id} not found")
 
-    def list_items(self, watchlist_id: int) -> list[WatchlistItemRecord]:
+    def list_items(self, watchlist_id: str) -> list[WatchlistItemRecord]:
         conn = get_connection(self._db_path)
         try:
             exists = conn.execute(
@@ -167,7 +167,7 @@ class WatchlistRepository:
         return [_row_to_item(row) for row in rows]
 
     def get_watchlist_with_items(
-        self, watchlist_id: int
+        self, watchlist_id: str
     ) -> tuple[WatchlistRecord, list[WatchlistItemRecord]]:
         conn = get_connection(self._db_path)
         try:
@@ -210,7 +210,7 @@ class WatchlistRepository:
         )
         return wl, items
 
-    def has_asset(self, watchlist_id: int, asset_type: str, provider_id: str) -> bool:
+    def has_asset(self, watchlist_id: str, asset_type: str, provider_id: str) -> bool:
         conn = get_connection(self._db_path)
         try:
             row = conn.execute(
@@ -226,13 +226,14 @@ class WatchlistRepository:
 
     def add_item(
         self,
-        watchlist_id: int,
+        watchlist_id: str,
         asset_type: str,
         provider_id: str,
         symbol: str,
         name: str,
         exchange_or_market: str | None,
     ) -> tuple[WatchlistItemRecord, int]:
+        item_id = generate_uuid7()
         now = _utc_now_iso()
         with write_transaction(self._db_path) as conn:
             wl_row = conn.execute(
@@ -248,15 +249,16 @@ class WatchlistRepository:
             next_pos = int(pos_row["next_pos"])
 
             try:
-                cursor = conn.execute(
+                conn.execute(
                     """
                     INSERT INTO watchlist_items (
-                        watchlist_id, asset_type, provider_id, symbol, name,
+                        id, watchlist_id, asset_type, provider_id, symbol, name,
                         exchange_or_market, position, added_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
+                        item_id,
                         watchlist_id,
                         asset_type,
                         provider_id,
@@ -277,7 +279,6 @@ class WatchlistRepository:
                 "UPDATE watchlists SET version = ? WHERE id = ?",
                 (new_version, watchlist_id),
             )
-            item_id = int(cursor.lastrowid)
 
         return (
             WatchlistItemRecord(
@@ -294,7 +295,7 @@ class WatchlistRepository:
             new_version,
         )
 
-    def remove_item(self, watchlist_id: int, item_id: int) -> int:
+    def remove_item(self, watchlist_id: str, item_id: str) -> int:
         with write_transaction(self._db_path) as conn:
             wl_row = conn.execute(
                 "SELECT version FROM watchlists WHERE id = ?", (watchlist_id,)
@@ -333,7 +334,7 @@ class WatchlistRepository:
             return new_version
 
     def reorder_items(
-        self, watchlist_id: int, expected_version: int, item_ids: list[int]
+        self, watchlist_id: str, expected_version: int, item_ids: list[str]
     ) -> int:
         if len(item_ids) != len(set(item_ids)):
             raise InvalidReorderPayloadError("item_ids must not contain duplicates")
@@ -356,7 +357,7 @@ class WatchlistRepository:
                 "SELECT id FROM watchlist_items WHERE watchlist_id = ?",
                 (watchlist_id,),
             ).fetchall()
-            current_ids = {int(row["id"]) for row in current_rows}
+            current_ids = {str(row["id"]) for row in current_rows}
             if set(item_ids) != current_ids:
                 raise ReorderConflictError(
                     "Item list does not match current watchlist items. Refresh and try again."

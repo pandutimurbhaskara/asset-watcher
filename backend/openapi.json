@@ -152,7 +152,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Watchlist Id"
             }
           }
@@ -185,7 +185,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Watchlist Id"
             }
           }
@@ -227,7 +227,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Watchlist Id"
             }
           }
@@ -279,7 +279,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Watchlist Id"
             }
           },
@@ -288,7 +288,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Item Id"
             }
           }
@@ -323,7 +323,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
               "title": "Watchlist Id"
             }
           }
@@ -445,7 +445,7 @@
           },
           "item_ids": {
             "items": {
-              "type": "integer"
+              "type": "string"
             },
             "type": "array",
             "title": "Item Ids"
@@ -461,7 +461,7 @@
       "ReorderResponse": {
         "properties": {
           "watchlist_id": {
-            "type": "integer",
+            "type": "string",
             "title": "Watchlist Id"
           },
           "version": {
@@ -470,7 +470,7 @@
           },
           "item_ids": {
             "items": {
-              "type": "integer"
+              "type": "string"
             },
             "type": "array",
             "title": "Item Ids"
@@ -606,7 +606,7 @@
       "WatchlistDetail": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
             "title": "Id"
           },
           "name": {
@@ -646,11 +646,11 @@
       "WatchlistItemAdded": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
             "title": "Id"
           },
           "watchlist_id": {
-            "type": "integer",
+            "type": "string",
             "title": "Watchlist Id"
           },
           "watchlist_version": {
@@ -762,7 +762,7 @@
       "WatchlistItemDetail": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
             "title": "Id"
           },
           "asset_type": {
@@ -892,7 +892,7 @@
       "WatchlistSummary": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
             "title": "Id"
           },
           "name": {

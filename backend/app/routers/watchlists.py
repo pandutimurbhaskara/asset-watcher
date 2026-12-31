@@ -47,7 +47,7 @@ def list_watchlists(
 
 @router.delete("/{watchlist_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_watchlist(
-    watchlist_id: int,
+    watchlist_id: str,
     service: Annotated[WatchlistService, Depends(get_watchlist_service)],
 ) -> Response:
     try:
@@ -59,7 +59,7 @@ def delete_watchlist(
 
 @router.get("/{watchlist_id}", response_model=WatchlistDetail)
 async def get_watchlist_detail(
-    watchlist_id: int,
+    watchlist_id: str,
     service: Annotated[WatchlistService, Depends(get_watchlist_service)],
 ) -> WatchlistDetail:
     try:
@@ -74,7 +74,7 @@ async def get_watchlist_detail(
     status_code=status.HTTP_201_CREATED,
 )
 async def add_watchlist_item(
-    watchlist_id: int,
+    watchlist_id: str,
     payload: WatchlistItemCreate,
     service: Annotated[WatchlistService, Depends(get_watchlist_service)],
 ) -> WatchlistItemAdded:
@@ -96,8 +96,8 @@ async def add_watchlist_item(
     "/{watchlist_id}/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT
 )
 def remove_watchlist_item(
-    watchlist_id: int,
-    item_id: int,
+    watchlist_id: str,
+    item_id: str,
     service: Annotated[WatchlistService, Depends(get_watchlist_service)],
 ) -> Response:
     try:
@@ -109,7 +109,7 @@ def remove_watchlist_item(
 
 @router.put("/{watchlist_id}/order", response_model=ReorderResponse)
 def reorder_watchlist_items(
-    watchlist_id: int,
+    watchlist_id: str,
     payload: ReorderRequest,
     service: Annotated[WatchlistService, Depends(get_watchlist_service)],
 ) -> ReorderResponse:

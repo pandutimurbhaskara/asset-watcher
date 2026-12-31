@@ -97,14 +97,14 @@ class WatchlistService:
     def list_watchlists(self) -> list[WatchlistSummary]:
         return [_to_summary(r) for r in self._repo.list_watchlists()]
 
-    def delete_watchlist(self, watchlist_id: int) -> None:
+    def delete_watchlist(self, watchlist_id: str) -> None:
         self._repo.delete_watchlist(watchlist_id)
 
-    def remove_item(self, watchlist_id: int, item_id: int) -> None:
+    def remove_item(self, watchlist_id: str, item_id: str) -> None:
         self._repo.remove_item(watchlist_id, item_id)
 
     def reorder_items(
-        self, watchlist_id: int, payload: ReorderRequest
+        self, watchlist_id: str, payload: ReorderRequest
     ) -> ReorderResponse:
         new_version = self._repo.reorder_items(
             watchlist_id=watchlist_id,
@@ -118,7 +118,7 @@ class WatchlistService:
         )
 
     async def add_item(
-        self, watchlist_id: int, payload: WatchlistItemCreate
+        self, watchlist_id: str, payload: WatchlistItemCreate
     ) -> WatchlistItemAdded:
         self._repo.get_watchlist(watchlist_id)
         canonical_id = normalize_provider_id(payload.asset_type, payload.provider_id)
@@ -154,7 +154,7 @@ class WatchlistService:
             added_at=record.added_at,
         )
 
-    async def get_watchlist_detail(self, watchlist_id: int) -> WatchlistDetail:
+    async def get_watchlist_detail(self, watchlist_id: str) -> WatchlistDetail:
         wl, records = self._repo.get_watchlist_with_items(watchlist_id)
 
         before_yahoo = self._request_counter.get("yahoo", 0) if self._request_counter is not None else 0

@@ -13,7 +13,7 @@ import type {
 describe("mapWatchlistDetailToScreenState", () => {
   it("maps partial-data response (Yahoo down, CoinGecko healthy) into ready state with warning banner and null stock prices", () => {
     const dto: WatchlistDetailDto = {
-      id: 1,
+      id: "01941a2b-0001-7000-8000-000000000001",
       name: "Core",
       version: 5,
       created_at: "2026-12-30T03:00:00Z",
@@ -23,7 +23,7 @@ describe("mapWatchlistDetailToScreenState", () => {
       },
       items: [
         {
-          id: 10,
+          id: "01941a2b-0010-7000-8000-000000000010",
           asset_type: "stock",
           provider_id: "BRK-B",
           symbol: "BRK.B",
@@ -40,7 +40,7 @@ describe("mapWatchlistDetailToScreenState", () => {
           error_reason: "Yahoo Finance rate limited (429)",
         },
         {
-          id: 11,
+          id: "01941a2b-0011-7000-8000-000000000011",
           asset_type: "crypto",
           provider_id: "ethereum",
           symbol: "ETH",
@@ -84,7 +84,7 @@ describe("mapWatchlistDetailToScreenState", () => {
 
   it("maps both-providers-down response with saved items as ready+partialBanner, never empty", () => {
     const dto: WatchlistDetailDto = {
-      id: 2,
+      id: "01941a2b-0002-7000-8000-000000000002",
       name: "Offline Test",
       version: 3,
       created_at: "2026-12-30T03:00:00Z",
@@ -94,7 +94,7 @@ describe("mapWatchlistDetailToScreenState", () => {
       },
       items: [
         {
-          id: 20,
+          id: "01941a2b-0020-7000-8000-000000000020",
           asset_type: "stock",
           provider_id: "AAPL",
           symbol: "AAPL",
@@ -123,7 +123,7 @@ describe("mapWatchlistDetailToScreenState", () => {
 
   it("maps 0-item watchlist as empty screen state", () => {
     const dto: WatchlistDetailDto = {
-      id: 3,
+      id: "01941a2b-0003-7000-8000-000000000003",
       name: "Brand New",
       version: 1,
       created_at: "2026-12-30T03:00:00Z",
@@ -140,7 +140,7 @@ describe("mapWatchlistDetailToScreenState", () => {
 
   it("preserves backend daily_change_percent verbatim without recalculating", () => {
     const dto: WatchlistDetailDto = {
-      id: 4,
+      id: "01941a2b-0004-7000-8000-000000000004",
       name: "No Recalc",
       version: 2,
       created_at: "2026-12-30T03:00:00Z",
@@ -150,7 +150,7 @@ describe("mapWatchlistDetailToScreenState", () => {
       },
       items: [
         {
-          id: 30,
+          id: "01941a2b-0030-7000-8000-000000000030",
           asset_type: "stock",
           provider_id: "AAPL",
           symbol: "AAPL",
@@ -181,12 +181,24 @@ describe("mapWatchlistListToScreenState & mapSearchResponse", () => {
   it("maps empty and non-empty watchlist summaries", () => {
     expect(mapWatchlistListToScreenState([])).toEqual({ kind: "empty" });
     const ready = mapWatchlistListToScreenState([
-      { id: 1, name: "Core", version: 2, item_count: 3, created_at: "2026-12-30T00:00:00Z" },
+      {
+        id: "01941a2b-0001-7000-8000-000000000001",
+        name: "Core",
+        version: 2,
+        item_count: 3,
+        created_at: "2026-12-30T00:00:00Z",
+      },
     ]);
     expect(ready).toEqual({
       kind: "ready",
       watchlists: [
-        { id: 1, name: "Core", version: 2, itemCount: 3, createdAt: "2026-12-30T00:00:00Z" },
+        {
+          id: "01941a2b-0001-7000-8000-000000000001",
+          name: "Core",
+          version: 2,
+          itemCount: 3,
+          createdAt: "2026-12-30T00:00:00Z",
+        },
       ],
     });
   });

@@ -23,7 +23,7 @@ import type { WatchlistService } from "../../service/watchlistService";
 
 interface SearchModalProps {
   visible: boolean;
-  watchlistId: number;
+  watchlistId: string;
   service: WatchlistService;
   existingKeys: ReadonlySet<string>;
   onAdded: () => void;

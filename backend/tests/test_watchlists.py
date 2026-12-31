@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import uuid
 
 import httpx
 import pytest
@@ -22,6 +23,7 @@ def test_watchlist_crud_and_cascade_delete(tmp_path: Path) -> None:
         created = client.post("/watchlists", json={"name": "  Core  "})
         assert created.status_code == 201
         wl = created.json()
+        assert uuid.UUID(wl["id"]).version == 7
         assert wl["name"] == "Core"
         assert wl["version"] == 1
         assert wl["item_count"] == 0
@@ -105,6 +107,8 @@ def test_brk_b_add_and_duplicate_brk_dash_b_rejected_and_displayed_as_brk_dot_b(
             json={"asset_type": "stock", "provider_id": "BRK.B"},
         )
         assert added.status_code == 201
+        assert uuid.UUID(added.json()["id"]).version == 7
+        assert added.json()["watchlist_id"] == wl_id
         assert added.json()["provider_id"] == "BRK-B"
         assert added.json()["symbol"] == "BRK.B"
         assert added.json()["name"] == "Berkshire Hathaway Inc."

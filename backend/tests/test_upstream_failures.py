@@ -11,7 +11,7 @@ from tests.conftest import (
 )
 
 
-def _seed_stock_and_crypto(app) -> int:
+def _seed_stock_and_crypto(app) -> str:
     repo = app.state.watchlist_repo
     wl = repo.create_watchlist("Mixed")
     repo.add_item(wl.id, "stock", "BRK-B", "BRK.B", "Berkshire Hathaway Inc.", "NYSE")

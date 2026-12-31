@@ -5,6 +5,8 @@ import { WatchlistService } from "../src/features/watchlist/service/watchlistSer
 
 describe("WatchlistService", () => {
   it("calls only our backend API endpoints with correct paths, methods, and JSON bodies", async () => {
+    const wlId = "01941a2b-0001-7000-8000-000000000001";
+    const itemId = "01941a2b-0010-7000-8000-000000000010";
     const recorded: Array<{ url: string; method: string; body: string | null }> = [];
 
     const stubFetch: typeof fetch = async (input, init) => {
@@ -31,15 +33,15 @@ describe("WatchlistService", () => {
       }
       if (url.endsWith("/watchlists") && method === "POST") {
         return new Response(
-          JSON.stringify({ id: 1, name: "Core", version: 1, item_count: 0, created_at: "2026-12-30T00:00:00Z" }),
+          JSON.stringify({ id: wlId, name: "Core", version: 1, item_count: 0, created_at: "2026-12-30T00:00:00Z" }),
           { status: 201 },
         );
       }
-      if (url.endsWith("/watchlists/1/items") && method === "POST") {
+      if (url.endsWith(`/watchlists/${wlId}/items`) && method === "POST") {
         return new Response(
           JSON.stringify({
-            id: 10,
-            watchlist_id: 1,
+            id: itemId,
+            watchlist_id: wlId,
             watchlist_version: 2,
             asset_type: "stock",
             provider_id: "BRK-B",
@@ -52,15 +54,15 @@ describe("WatchlistService", () => {
           { status: 201 },
         );
       }
-      if (url.endsWith("/watchlists/1/order") && method === "PUT") {
+      if (url.endsWith(`/watchlists/${wlId}/order`) && method === "PUT") {
         return new Response(
-          JSON.stringify({ watchlist_id: 1, version: 3, item_ids: [10] }),
+          JSON.stringify({ watchlist_id: wlId, version: 3, item_ids: [itemId] }),
           { status: 200 },
         );
       }
       return new Response(
         JSON.stringify({
-          id: 1,
+          id: wlId,
           name: "Core",
           version: 3,
           created_at: "2026-12-30T00:00:00Z",
@@ -76,25 +78,25 @@ describe("WatchlistService", () => {
     await service.listWatchlists();
     await service.createWatchlist("Core");
     await service.searchAssets("BRK.B");
-    await service.addItem(1, { asset_type: "stock", provider_id: "BRK-B", symbol: "BRK.B", name: "Berkshire Hathaway Inc." });
-    await service.getWatchlistDetail(1);
-    await service.reorderItems(1, { expected_version: 2, item_ids: [10] });
-    await service.removeItem(1, 10);
-    await service.deleteWatchlist(1);
+    await service.addItem(wlId, { asset_type: "stock", provider_id: "BRK-B", symbol: "BRK.B", name: "Berkshire Hathaway Inc." });
+    await service.getWatchlistDetail(wlId);
+    await service.reorderItems(wlId, { expected_version: 2, item_ids: [itemId] });
+    await service.removeItem(wlId, itemId);
+    await service.deleteWatchlist(wlId);
 
     expect(recorded.map((r) => `${r.method} ${r.url}`)).toEqual([
       "GET http://127.0.0.1:8000/watchlists",
       "POST http://127.0.0.1:8000/watchlists",
       "GET http://127.0.0.1:8000/search?q=BRK.B",
-      "POST http://127.0.0.1:8000/watchlists/1/items",
-      "GET http://127.0.0.1:8000/watchlists/1",
-      "PUT http://127.0.0.1:8000/watchlists/1/order",
-      "DELETE http://127.0.0.1:8000/watchlists/1/items/10",
-      "DELETE http://127.0.0.1:8000/watchlists/1",
+      `POST http://127.0.0.1:8000/watchlists/${wlId}/items`,
+      `GET http://127.0.0.1:8000/watchlists/${wlId}`,
+      `PUT http://127.0.0.1:8000/watchlists/${wlId}/order`,
+      `DELETE http://127.0.0.1:8000/watchlists/${wlId}/items/${itemId}`,
+      `DELETE http://127.0.0.1:8000/watchlists/${wlId}`,
     ]);
 
     expect(JSON.parse(recorded[1].body!)).toEqual({ name: "Core" });
-    expect(JSON.parse(recorded[5].body!)).toEqual({ expected_version: 2, item_ids: [10] });
+    expect(JSON.parse(recorded[5].body!)).toEqual({ expected_version: 2, item_ids: [itemId] });
     expect(recorded.every((r) => !r.url.includes("yahoo") && !r.url.includes("coingecko"))).toBe(true);
   });
 });

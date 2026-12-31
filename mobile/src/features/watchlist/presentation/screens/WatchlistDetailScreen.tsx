@@ -34,7 +34,7 @@ import {
 import { WatchlistItemRow } from "../components/WatchlistItemRow";
 
 interface WatchlistDetailScreenProps {
-  watchlistId: number;
+  watchlistId: string;
   initialName: string;
   service: WatchlistService;
   onBack: () => void;
@@ -60,7 +60,7 @@ export function WatchlistDetailScreen({
   const [sortMode, setSortMode] = useState<SortMode>("saved");
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const loadIdRef = useRef(0);
@@ -164,7 +164,7 @@ export function WatchlistDetailScreen({
     }
   }
 
-  async function handleRemove(itemId: number) {
+  async function handleRemove(itemId: string) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -387,7 +387,7 @@ export function WatchlistDetailScreen({
         <FlatList
           data={displayedItems}
           extraData={{ sortMode, busy, confirmRemoveId, locale, colors }}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

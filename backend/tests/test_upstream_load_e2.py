@@ -17,7 +17,7 @@ from tests.conftest import (
 )
 
 
-def _seed_20_stocks_and_10_coins(app) -> tuple[int, list[str], list[str]]:
+def _seed_20_stocks_and_10_coins(app) -> tuple[str, list[str], list[str]]:
     repo = app.state.watchlist_repo
     wl = repo.create_watchlist("Big Watchlist")
     stocks = [f"STK{i:02d}" for i in range(1, 21)]

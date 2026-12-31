@@ -168,7 +168,7 @@ def test_e1_concurrent_reorders_serialize_cleanly_to_200_and_409(
             json={"asset_type": "stock", "provider_id": "NVDA"},
         ).json()
 
-        def submit_reorder(order: list[int]) -> int:
+        def submit_reorder(order: list[str]) -> int:
             resp = client.put(
                 f"/watchlists/{wl_id}/order",
                 json={"expected_version": 4, "item_ids": order},

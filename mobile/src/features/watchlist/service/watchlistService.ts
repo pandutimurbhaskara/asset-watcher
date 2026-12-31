@@ -35,12 +35,14 @@ export class WatchlistService {
     });
   }
 
-  deleteWatchlist(watchlistId: number): Promise<void> {
-    return this.http.request<void>(`/watchlists/${watchlistId}`, { method: "DELETE" });
+  deleteWatchlist(watchlistId: string): Promise<void> {
+    const encodedId = encodeURIComponent(watchlistId);
+    return this.http.request<void>(`/watchlists/${encodedId}`, { method: "DELETE" });
   }
 
-  getWatchlistDetail(watchlistId: number): Promise<WatchlistDetailDto> {
-    return this.http.request<WatchlistDetailDto>(`/watchlists/${watchlistId}`, {
+  getWatchlistDetail(watchlistId: string): Promise<WatchlistDetailDto> {
+    const encodedId = encodeURIComponent(watchlistId);
+    return this.http.request<WatchlistDetailDto>(`/watchlists/${encodedId}`, {
       method: "GET",
     });
   }
@@ -51,26 +53,30 @@ export class WatchlistService {
   }
 
   addItem(
-    watchlistId: number,
+    watchlistId: string,
     payload: WatchlistItemCreateDto,
   ): Promise<WatchlistItemAddedDto> {
-    return this.http.request<WatchlistItemAddedDto>(`/watchlists/${watchlistId}/items`, {
+    const encodedId = encodeURIComponent(watchlistId);
+    return this.http.request<WatchlistItemAddedDto>(`/watchlists/${encodedId}/items`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
   }
 
-  removeItem(watchlistId: number, itemId: number): Promise<void> {
-    return this.http.request<void>(`/watchlists/${watchlistId}/items/${itemId}`, {
+  removeItem(watchlistId: string, itemId: string): Promise<void> {
+    const encodedWlId = encodeURIComponent(watchlistId);
+    const encodedItemId = encodeURIComponent(itemId);
+    return this.http.request<void>(`/watchlists/${encodedWlId}/items/${encodedItemId}`, {
       method: "DELETE",
     });
   }
 
   reorderItems(
-    watchlistId: number,
+    watchlistId: string,
     payload: ReorderRequestDto,
   ): Promise<ReorderResponseDto> {
-    return this.http.request<ReorderResponseDto>(`/watchlists/${watchlistId}/order`, {
+    const encodedId = encodeURIComponent(watchlistId);
+    return this.http.request<ReorderResponseDto>(`/watchlists/${encodedId}/order`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });

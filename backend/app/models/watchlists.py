@@ -17,7 +17,7 @@ class WatchlistCreate(BaseModel):
 
 
 class WatchlistSummary(BaseModel):
-    id: int
+    id: str
     name: str
     version: int
     item_count: int
@@ -33,8 +33,8 @@ class WatchlistItemCreate(BaseModel):
 
 
 class WatchlistItemAdded(BaseModel):
-    id: int
-    watchlist_id: int
+    id: str
+    watchlist_id: str
     watchlist_version: int
     asset_type: AssetType
     provider_id: str
@@ -46,7 +46,7 @@ class WatchlistItemAdded(BaseModel):
 
 
 class WatchlistItemDetail(BaseModel):
-    id: int
+    id: str
     asset_type: AssetType
     provider_id: str
     symbol: str
@@ -64,7 +64,7 @@ class WatchlistItemDetail(BaseModel):
 
 
 class WatchlistDetail(BaseModel):
-    id: int
+    id: str
     name: str
     version: int
     created_at: str
@@ -74,10 +74,10 @@ class WatchlistDetail(BaseModel):
 
 class ReorderRequest(BaseModel):
     expected_version: int = Field(..., ge=1)
-    item_ids: list[int]
+    item_ids: list[str]
 
 
 class ReorderResponse(BaseModel):
-    watchlist_id: int
+    watchlist_id: str
     version: int
-    item_ids: list[int]
+    item_ids: list[str]

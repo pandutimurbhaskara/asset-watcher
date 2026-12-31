@@ -60,7 +60,7 @@ def _run_search(client: httpx.Client, query: str) -> None:
         )
 
 
-def _run_watch(client: httpx.Client, watchlist_id: int) -> None:
+def _run_watch(client: httpx.Client, watchlist_id: str) -> None:
     t0 = time.perf_counter()
     resp = client.get(f"/watchlists/{watchlist_id}")
     elapsed_ms = (time.perf_counter() - t0) * 1000
@@ -91,7 +91,7 @@ def _run_full_flow(client: httpx.Client, keep: bool) -> None:
         {"asset_type": "stock", "provider_id": "ETH"},
         {"asset_type": "crypto", "provider_id": "ethereum", "symbol": "ETH", "name": "Ethereum"},
     ]
-    added_ids: list[int] = []
+    added_ids: list[str] = []
     version = wl["version"]
     for item in to_add:
         r = client.post(f"/watchlists/{wl_id}/items", json=item)
@@ -192,7 +192,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="NanoStreet backend smoke flow runner")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--keep", action="store_true", help="Keep created watchlist instead of deleting")
-    parser.add_argument("--watch", type=int, help="Fetch and print a single watchlist by ID")
+    parser.add_argument("--watch", type=str, help="Fetch and print a single watchlist by ID")
     parser.add_argument("--search", type=str, help="Run a single search query")
     parser.add_argument("--e2", action="store_true", help="Run E2 20-stock + 10-coin load check")
     args = parser.parse_args()

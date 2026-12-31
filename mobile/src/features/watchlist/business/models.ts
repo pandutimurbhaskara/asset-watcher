@@ -22,7 +22,7 @@ export interface PartialDataBanner {
 }
 
 export interface WatchlistSummary {
-  id: number;
+  id: string;
   name: string;
   version: number;
   itemCount: number;
@@ -30,7 +30,7 @@ export interface WatchlistSummary {
 }
 
 export interface WatchlistMeta {
-  id: number;
+  id: string;
   name: string;
   version: number;
   createdAt: string;
@@ -38,7 +38,7 @@ export interface WatchlistMeta {
 }
 
 export interface WatchlistItem {
-  id: number;
+  id: string;
   assetType: AssetType;
   providerId: string;
   symbol: string;

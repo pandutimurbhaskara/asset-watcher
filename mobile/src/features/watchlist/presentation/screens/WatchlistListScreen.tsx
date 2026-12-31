@@ -38,8 +38,8 @@ export function WatchlistListScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const loadIdRef = useRef(0);
   const creatingRef = useRef(false);
@@ -103,7 +103,7 @@ export function WatchlistListScreen({
     }
   }
 
-  async function handleDelete(watchlistId: number) {
+  async function handleDelete(watchlistId: string) {
     if (deletingRef.current) return;
     deletingRef.current = true;
     setDeletingId(watchlistId);
@@ -251,7 +251,7 @@ export function WatchlistListScreen({
         <FlatList
           data={state.watchlists}
           extraData={{ confirmDeleteId, deletingId, locale, colors }}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

@@ -56,7 +56,7 @@ flow-keep:
 e2-check *args:
     {{py}} backend/scripts/smoke_flow.py --base-url {{base_url}} --e2 {{args}}
 
-# Inspect a saved watchlist (e.g. `just watch 1`)
+# Inspect a saved watchlist (e.g. `just watch <watchlist-id>`)
 watch id:
     {{py}} backend/scripts/smoke_flow.py --base-url {{base_url}} --watch {{id}}
 

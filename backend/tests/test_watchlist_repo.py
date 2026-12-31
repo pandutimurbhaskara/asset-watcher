@@ -1,8 +1,9 @@
 from pathlib import Path
+import uuid
 
 import pytest
 
-from app.repositories.db import get_connection, init_db
+from app.repositories.db import generate_uuid7, get_connection, init_db
 from app.repositories.watchlist_repo import (
     DuplicateAssetError,
     InvalidReorderPayloadError,
@@ -17,6 +18,25 @@ def _make_repo(tmp_path: Path) -> tuple[WatchlistRepository, str]:
     db_path = str(tmp_path / "test.db")
     init_db(db_path)
     return WatchlistRepository(db_path), db_path
+
+
+def test_generate_uuid7_is_valid_rfc9562_and_strictly_monotonic(tmp_path: Path) -> None:
+    generated = [generate_uuid7() for _ in range(5000)]
+    assert len(set(generated)) == 5000
+    for raw in generated[:50]:
+        parsed = uuid.UUID(raw)
+        assert parsed.version == 7
+        assert parsed.variant == uuid.RFC_4122
+        assert str(parsed) == raw
+    assert generated == sorted(generated)
+
+    repo, _ = _make_repo(tmp_path)
+    first = repo.create_watchlist("First")
+    second = repo.create_watchlist("Second")
+    third = repo.create_watchlist("Third")
+    assert [w.name for w in repo.list_watchlists()] == ["First", "Second", "Third"]
+    assert uuid.UUID(first.id).version == 7
+    assert first.id < second.id < third.id
 
 
 def test_delete_watchlist_cascades_items(tmp_path: Path) -> None:
@@ -70,7 +90,7 @@ def test_remove_item_compacts_positions_and_bumps_version(tmp_path: Path) -> Non
     assert [(i.id, i.position) for i in items] == [(i1.id, 0), (i3.id, 1)]
 
     with pytest.raises(ItemNotFoundError):
-        repo.remove_item(wl.id, 99999)
+        repo.remove_item(wl.id, "00000000-0000-7000-8000-000000000000")
     assert repo.get_watchlist(wl.id).version == 5
 
 
@@ -90,7 +110,11 @@ def test_reorder_rejects_stale_version_missing_item_extra_item_and_duplicate_ids
         repo.reorder_items(wl.id, expected_version=current_version, item_ids=[i2.id, i1.id])
 
     with pytest.raises(ReorderConflictError):
-        repo.reorder_items(wl.id, expected_version=current_version, item_ids=[i3.id, i2.id, i1.id, 9999])
+        repo.reorder_items(
+            wl.id,
+            expected_version=current_version,
+            item_ids=[i3.id, i2.id, i1.id, "00000000-0000-7000-8000-000000000000"],
+        )
 
     with pytest.raises(InvalidReorderPayloadError):
         repo.reorder_items(wl.id, expected_version=current_version, item_ids=[i1.id, i1.id, i2.id])
@@ -117,5 +141,5 @@ def test_get_watchlist_with_items_returns_consistent_snapshot(tmp_path: Path) ->
     assert [i.id for i in items] == [i1.id, i2.id]
 
     with pytest.raises(WatchlistNotFoundError):
-        repo.get_watchlist_with_items(99999)
+        repo.get_watchlist_with_items("00000000-0000-7000-8000-000000000000")
 
