@@ -52,6 +52,8 @@ npm install
 npm start
 ```
 
+From the Expo menu, press `i` (iOS Simulator), `a` (Android Emulator), or `w` (Web), or run `npm run ios`, `npm run android`, or `npm run web` directly.
+
 - **iOS Simulator / Web:** connects to `http://127.0.0.1:8000` by default.
 - **Android Emulator:** connects to `http://10.0.2.2:8000` by default.
 - **Physical device (Expo Go):** start the backend on `0.0.0.0` (`uvicorn app.main:app --host 0.0.0.0 --port 8000`) and pass your machine's LAN IP:
@@ -97,4 +99,21 @@ Never hand-edit files in `mobile/src/data/api/generated/`.
 
 ## Optional Shortcuts (`justfile`)
 
-If `just` is installed, run `just` to see shortcuts including `just backend-dev`, `just backend-dev-fail-yahoo`, `just swagger`, `just flow`, `just mobile-dev`, `just api-sync`, and `just verify-all`.
+All commands above work directly without `just`. If you have [`just`](https://github.com/casey/just) installed, [justfile](./justfile) wraps common dev, demo, and verification workflows (`just` lists all recipes):
+
+| Command | What it does |
+|---|---|
+| `just backend-setup` | Create `backend/.venv` (Python 3.12 via `uv`) and install dev deps |
+| `just backend-dev` | Run FastAPI backend with `--reload` on `127.0.0.1:8000` |
+| `just backend-dev-fail-yahoo` | Run backend with `YAHOO_BASE_URL=http://127.0.0.1:9` (partial failure test) |
+| `just backend-dev-fail-coingecko` | Run backend with `COINGECKO_BASE_URL=http://127.0.0.1:9` (partial failure test) |
+| `just swagger` | Verify `/health` and open Swagger UI (`http://127.0.0.1:8000/docs`) |
+| `just backend-test` | Run all offline backend tests (`pytest -v`; accepts extra pytest args) |
+| `just flow` / `just flow-keep` | Run end-to-end backend smoke flow (`BRK.B`, `ETH`, cache, E1 reorder; `--keep` retains watchlist) |
+| `just e2-check` / `just e2-check --keep` | Seed a 20-stock + 10-coin watchlist and test Open #1 vs immediate Open #2 |
+| `just watch <id>` / `just search <q>` | Inspect a saved watchlist or run a `/search` query from the terminal |
+| `just db-reset` | Delete local `backend/nanostreet.db*` SQLite files |
+| `just mobile-setup` / `just mobile-dev` | Install mobile npm packages / start Expo dev server |
+| `just mobile-typecheck` / `just mobile-test` | Run `tsc --noEmit` / offline Vitest suite |
+| `just api-sync` / `just api-check` | Export `backend/openapi.json` & regenerate mobile types (`api-check` fails on git diff) |
+| `just verify-all` | Full-stack check: backend tests, OpenAPI/typegen zero-drift check, mobile typecheck & tests |
