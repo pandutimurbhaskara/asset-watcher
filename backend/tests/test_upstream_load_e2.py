@@ -1,7 +1,9 @@
 import asyncio
+import logging
 from pathlib import Path
 
 import httpx
+import pytest
 import respx
 
 from app.config import Settings
@@ -29,8 +31,13 @@ def _seed_20_stocks_and_10_coins(app) -> tuple[int, list[str], list[str]]:
 
 def test_e2_20_stocks_and_10_coins_first_open_vs_immediate_second_open(
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     with make_client(tmp_path, cache_ttl_seconds=60.0) as (client, app, router):
+        svc_logger = logging.getLogger("app.services.watchlist_service")
+        assert svc_logger.getEffectiveLevel() <= logging.INFO
+        assert logging.getLogger("app").handlers
+
         wl_id, stocks, coins = _seed_20_stocks_and_10_coins(app)
         for idx, sym in enumerate(stocks, start=1):
             router.get(f"{YAHOO_BASE_URL}/v8/finance/chart/{sym}").mock(
@@ -45,19 +52,29 @@ def test_e2_20_stocks_and_10_coins_first_open_vs_immediate_second_open(
                 )
             )
 
+        caplog.clear()
         open1 = client.get(f"/watchlists/{wl_id}")
         assert open1.status_code == 200
         body1 = open1.json()
         assert len(body1["items"]) == 30
         assert all(item["price_status"] == "ok" for item in body1["items"])
         assert app.state.request_counter == {"yahoo": 20, "coingecko": 10}
+        assert (
+            f"watchlist_detail id={wl_id} items=30 yahoo_requests=20 coingecko_requests=10"
+            in caplog.text
+        )
 
+        caplog.clear()
         open2 = client.get(f"/watchlists/{wl_id}")
         assert open2.status_code == 200
         body2 = open2.json()
         assert len(body2["items"]) == 30
         assert all(item["price_status"] == "ok" for item in body2["items"])
         assert app.state.request_counter == {"yahoo": 20, "coingecko": 10}
+        assert (
+            f"watchlist_detail id={wl_id} items=30 yahoo_requests=0 coingecko_requests=0"
+            in caplog.text
+        )
 
 
 def test_e2_concurrent_opens_deduplicate_inflight_requests(tmp_path: Path) -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +20,18 @@ from app.services.search_service import SearchService
 from app.services.watchlist_service import WatchlistService
 
 
+def _configure_app_logging() -> None:
+    app_logger = logging.getLogger("app")
+    if app_logger.level == logging.NOTSET:
+        app_logger.setLevel(logging.INFO)
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+        app_logger.addHandler(handler)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
+    _configure_app_logging()
     resolved_settings = settings or Settings.from_env()
 
     @asynccontextmanager
